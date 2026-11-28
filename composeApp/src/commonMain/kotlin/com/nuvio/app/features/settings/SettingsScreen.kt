@@ -92,6 +92,8 @@ import com.nuvio.app.features.simkl.SimklAuthUiState
 import com.nuvio.app.features.trakt.TraktAuthUiState
 import com.nuvio.app.features.trakt.TraktAuthRepository
 import com.nuvio.app.features.trakt.TraktCommentsSettings
+import com.nuvio.app.features.livetv.LiveTvConnectionTarget
+import com.nuvio.app.features.livetv.LiveTvConnectionTestState
 import com.nuvio.app.features.livetv.LiveTvRepository
 import com.nuvio.app.features.livetv.LiveTvUiState
 import com.nuvio.app.features.tracking.TrackingSettingsRepository
@@ -261,6 +263,7 @@ fun SettingsScreen(
             LiveTvRepository.ensureLoaded()
             LiveTvRepository.uiState
         }.collectAsStateWithLifecycle()
+        val liveTvConnectionTestHarness = rememberLiveTvConnectionTestHarness()
 
         LaunchedEffect(homescreenCatalogRefreshKey) {
             val enabledAddons = addonsUiState.addons.enabledAddons()
@@ -427,6 +430,8 @@ fun SettingsScreen(
                         mdbListConnected = mdbListConnected,
                         trackingSettingsUiState = trackingSettingsUiState,
                         liveTvUiState = liveTvUiState,
+                        liveTvConnectionTestStates = liveTvConnectionTestHarness.states,
+                        onLiveTvTestConnection = liveTvConnectionTestHarness.onTestConnection,
                         homescreenHeroEnabled = homescreenSettingsUiState.heroEnabled,
                         homescreenShowCatalogType = homescreenSettingsUiState.showCatalogType,
                         homescreenHideUnreleasedContent = homescreenSettingsUiState.hideUnreleasedContent,
@@ -474,6 +479,8 @@ fun SettingsScreen(
                         mdbListConnected = mdbListConnected,
                         trackingSettingsUiState = trackingSettingsUiState,
                         liveTvUiState = liveTvUiState,
+                        liveTvConnectionTestStates = liveTvConnectionTestHarness.states,
+                        onLiveTvTestConnection = liveTvConnectionTestHarness.onTestConnection,
                         homescreenHeroEnabled = homescreenSettingsUiState.heroEnabled,
                         homescreenShowCatalogType = homescreenSettingsUiState.showCatalogType,
                         homescreenHideUnreleasedContent = homescreenSettingsUiState.hideUnreleasedContent,
@@ -533,6 +540,8 @@ private fun MobileSettingsScreen(
     mdbListConnected: Boolean,
     trackingSettingsUiState: TrackingSettingsUiState,
     liveTvUiState: LiveTvUiState,
+    liveTvConnectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onLiveTvTestConnection: (LiveTvConnectionTarget) -> Unit,
     homescreenHeroEnabled: Boolean,
     homescreenShowCatalogType: Boolean,
     homescreenHideUnreleasedContent: Boolean,
@@ -822,6 +831,8 @@ private fun MobileSettingsScreen(
                 SettingsPage.LiveTv -> liveTvSettingsContent(
                     isTablet = false,
                     uiState = liveTvUiState,
+                    connectionTestStates = liveTvConnectionTestStates,
+                    onTestConnection = onLiveTvTestConnection,
                 )
             }
         }
@@ -899,6 +910,8 @@ private fun TabletSettingsScreen(
     mdbListConnected: Boolean,
     trackingSettingsUiState: TrackingSettingsUiState,
     liveTvUiState: LiveTvUiState,
+    liveTvConnectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onLiveTvTestConnection: (LiveTvConnectionTarget) -> Unit,
     homescreenHeroEnabled: Boolean,
     homescreenShowCatalogType: Boolean,
     homescreenHideUnreleasedContent: Boolean,
@@ -1258,6 +1271,8 @@ private fun TabletSettingsScreen(
                         SettingsPage.LiveTv -> liveTvSettingsContent(
                             isTablet = true,
                             uiState = liveTvUiState,
+                            connectionTestStates = liveTvConnectionTestStates,
+                            onTestConnection = onLiveTvTestConnection,
                         )
                     }
                 }
