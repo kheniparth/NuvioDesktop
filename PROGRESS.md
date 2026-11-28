@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-27. Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-28. Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -48,18 +48,23 @@ Enhanced (copy files only) for Windows and macOS M1.
   `live_tv_settings_url_scheme_invalid`. Data layer / storage keys unchanged. Local
   `:composeApp:compileKotlinDesktop` hit Kotlin daemon OOM on this shared machine (tried 6–10G heaps);
   Tester3 re-runs AGENTS.md checks on the updated PR head.
+- 2026-11-27: [TEC-370](/TEC/issues/TEC-370) — Live TV settings page and [TEC-369](/TEC/issues/TEC-369)
+  strings merged in [PR #14](https://github.com/kheniparth/NuvioDesktop/pull/14), including the http(s)
+  playlist/EPG URL validation added after the TEC-416 failure.
+- 2026-11-28: [TEC-429](/TEC/issues/TEC-429) — `scripts/desktop-livetv.sh` + `scripts/desktop_livetv.py`
+  merged in [PR #16](https://github.com/kheniparth/NuvioDesktop/pull/16): they write the stalker M3U/Xtream
+  proxy sources into `nuvio_live_tv.properties` for a profile, refuse while Nuvio is running, report
+  "already up to date" on an unchanged rerun, and never print the token.
 
-## Current state (2026-11-27)
-- `Dev` is `64e7dc3a0` (PR #13 TEC-11 docs on top of PR #12 data layer).
-- [PR #14](https://github.com/kheniparth/NuvioDesktop/pull/14) is open for TEC-370 (+ TEC-369 strings)
-  from `paperclip/TEC-370-livetv-settings-page`. URL-validation fix pending push/retest after TEC-416 fail.
-- TEC-369 strings ship inside PR #14 (no separate TEC-369 PR).
+## Current state (2026-11-28)
+- `Dev` is `3c3ed71b2` (PR #16 TEC-429 scripts on PR #14 TEC-370 settings page on PR #12 data layer).
+- Live TV on `Dev`: data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings
+  ([TEC-370](/TEC/issues/TEC-370)), and the `scripts/desktop-livetv.sh` source script
+  ([TEC-429](/TEC/issues/TEC-429)). Channels/Guide/Sports UI, playback and in-player switching are still to come.
 - `sync/upstream-20261120` stays at `e69090674` (merged; not rebased or force-pushed).
-- Live TV data layer on `Dev` from [TEC-11](/TEC/issues/TEC-11), no UI and nothing wired into a screen:
-  M3U/Xtream/Stalker loaders in `features/livetv/`, EPG parsing incl. gzip, `AppFileCache` +
+- Live TV data layer: M3U/Xtream/Stalker loaders in `features/livetv/`, EPG parsing incl. gzip, `AppFileCache` +
   `LiveTvStorage` actuals for desktop/Android/iOS, and `LiveTvStalkerGate` with a once-only 401
   re-handshake. The worktree `/home/techmuzz/nuvio/scratch/nuvio-desktop-tec-11` is no longer needed.
-- Live TV localization strings for TEC-369 are on the TEC-370 branch / PR #14 (not yet merged to `Dev`).
 - Live TV storage keys: desktop and Android use store/preferences name `nuvio_live_tv`; iOS uses
   `NSUserDefaults`. Keys (`playlist_url`, `playlists_blob`, `stalker_settings`, `xtream_settings`,
   `epg_sources_blob`, …) are all profile-scoped through `ProfileScopedKey`.
@@ -102,14 +107,19 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #12](https://github.com/kheniparth/NuvioDesktop/pull/12) are `MERGED`.
 
 ## Next steps
-1. PM2: re-batch [PR #14](https://github.com/kheniparth/NuvioDesktop/pull/14) ([TEC-370](/TEC/issues/TEC-370))
-   for Tester3 after URL-validation fix; on PASS merge to `Dev`. Retest acceptance step 7 (empty +
-   invalid playlist/EPG URL must show validation message and not persist).
-2. macOS builds: test on Mac or a macOS CI runner; Parth checks by hand.
+1. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
+   in-player channel switching (D6).
+2. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
+   and Parth checks Windows and macOS by hand.
 3. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
+- Live TV sources: `scripts/desktop-livetv.sh` reads `/mnt/d/stalker/.env` (`ADDON_PUBLIC_URL`,
+  `ADDON_TOKEN`) and writes M3U/Xtream proxy sources to `nuvio_live_tv.properties` for `NUVIO_PROFILE_ID`
+  (default 1). Close Nuvio first — the script exits 3 while the app runs; an unchanged rerun reports
+  "already up to date". `NUVIO_DESKTOP_CONFIG_DIR` overrides the config dir and `--dry-run` prints the plan
+  without writing. Rerun after a Live TV settings reset.
 - Upstream: `bash scripts/upstream-sync.sh` from a clean `Dev` (creates `sync/upstream-YYYYMMDD`, runs
   checks, does not push).
 - Parth checks Windows (and Mac for macOS) by hand.
@@ -136,5 +146,5 @@ Enhanced (copy files only) for Windows and macOS M1.
 - Agent runs need a dedicated (agent-scoped) managed GitHub grant for SD3 company-default wakes; personal board grants alone are ignored for those runs.
 
 ## Secrets (never commit)
-`local.properties`, keystores and passwords, any `.env` used for Live TV provider bootstrap
-(`/mnt/d/stalker/.env` when that lands).
+`local.properties`, keystores and passwords, any `.env` used for Live TV provider setup
+(`/mnt/d/stalker/.env`, read by `scripts/desktop-livetv.sh`; never commit it).
