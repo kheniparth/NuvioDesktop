@@ -55,12 +55,20 @@ Enhanced (copy files only) for Windows and macOS M1.
   merged in [PR #16](https://github.com/kheniparth/NuvioDesktop/pull/16): they write the stalker M3U/Xtream
   proxy sources into `nuvio_live_tv.properties` for a profile, refuse while Nuvio is running, report
   "already up to date" on an unchanged rerun, and never print the token.
+- 2026-11-28: [TEC-439](/TEC/issues/TEC-439) — the running check fails **closed**. [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17)
+  merged in `Dev` as `eea567a0d` (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)): `app_running()`
+  exits 3 with `Cannot check if app is running: tasklist.exe not available.` on WSL (or `... pgrep not found.`
+  elsewhere) when the probe command itself cannot run, instead of assuming Nuvio is closed and writing
+  sources. The genuine running case still prints `Close Nuvio first (desktop app is running).`; the
+  app-closed write path and `scripts/desktop_livetv.py` are unchanged.
 
 ## Current state (2026-11-28)
-- `Dev` is `3c3ed71b2` (PR #16 TEC-429 scripts on PR #14 TEC-370 settings page on PR #12 data layer).
+- `Dev` is `ab9533c5a` (PR #17 TEC-439 running-check fix and PR #18 TEC-371 test-connection buttons on
+  PR #16 TEC-429 scripts on PR #14 TEC-370 settings page).
 - Live TV on `Dev`: data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings
   ([TEC-370](/TEC/issues/TEC-370)), and the `scripts/desktop-livetv.sh` source script
-  ([TEC-429](/TEC/issues/TEC-429)). Channels/Guide/Sports UI, playback and in-player switching are still to come.
+  ([TEC-429](/TEC/issues/TEC-429)) with its fail-closed running check ([TEC-439](/TEC/issues/TEC-439)).
+  Channels/Guide/Sports UI, playback and in-player switching are still to come.
 - `sync/upstream-20261120` stays at `e69090674` (merged; not rebased or force-pushed).
 - Live TV data layer: M3U/Xtream/Stalker loaders in `features/livetv/`, EPG parsing incl. gzip, `AppFileCache` +
   `LiveTvStorage` actuals for desktop/Android/iOS, and `LiveTvStalkerGate` with a once-only 401
@@ -118,8 +126,9 @@ Enhanced (copy files only) for Windows and macOS M1.
 - Live TV sources: `scripts/desktop-livetv.sh` reads `/mnt/d/stalker/.env` (`ADDON_PUBLIC_URL`,
   `ADDON_TOKEN`) and writes M3U/Xtream proxy sources to `nuvio_live_tv.properties` for `NUVIO_PROFILE_ID`
   (default 1). Close Nuvio first — the script exits 3 while the app runs; an unchanged rerun reports
-  "already up to date". `NUVIO_DESKTOP_CONFIG_DIR` overrides the config dir and `--dry-run` prints the plan
-  without writing. Rerun after a Live TV settings reset.
+  "already up to date". It also exits 3 (and writes nothing) if the running check itself cannot run:
+  `tasklist.exe` unavailable on WSL, or `pgrep` missing elsewhere. `NUVIO_DESKTOP_CONFIG_DIR` overrides the
+  config dir and `--dry-run` prints the plan without writing. Rerun after a Live TV settings reset.
 - Upstream: `bash scripts/upstream-sync.sh` from a clean `Dev` (creates `sync/upstream-YYYYMMDD`, runs
   checks, does not push).
 - Parth checks Windows (and Mac for macOS) by hand.
