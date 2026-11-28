@@ -2799,4 +2799,9 @@
     <string name="live_tv_settings_reload_epg">Reload EPG</string>
     <string name="live_tv_settings_reload_channels_loading">Loading channels…</string>
     <string name="live_tv_settings_reload_channels_status">%1$d channels loaded.</string>
+    <string name="live_tv_test_connection">Test connection</string>
+    <string name="live_tv_test_testing">Testing…</string>
+    <string name="live_tv_test_channels">%1$d channels</string>
+    <string name="live_tv_test_connected">Connected</string>
+    <string name="live_tv_test_failed">Failed: %1$s</string>
 </resources>

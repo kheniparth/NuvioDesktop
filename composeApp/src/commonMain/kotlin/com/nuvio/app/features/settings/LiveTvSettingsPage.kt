@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nuvio.app.features.livetv.LiveTvConnectionTarget
+import com.nuvio.app.features.livetv.LiveTvConnectionTestState
 import com.nuvio.app.features.livetv.LiveTvEpgSource
 import com.nuvio.app.features.livetv.LiveTvPlaylist
 import com.nuvio.app.features.livetv.LiveTvPlaylistType
@@ -89,12 +91,19 @@ import nuvio.composeapp.generated.resources.live_tv_stalker_title
 import nuvio.composeapp.generated.resources.live_tv_username
 import nuvio.composeapp.generated.resources.live_tv_xtream_description
 import nuvio.composeapp.generated.resources.live_tv_xtream_server
+import nuvio.composeapp.generated.resources.live_tv_test_channels
+import nuvio.composeapp.generated.resources.live_tv_test_connected
+import nuvio.composeapp.generated.resources.live_tv_test_connection
+import nuvio.composeapp.generated.resources.live_tv_test_failed
+import nuvio.composeapp.generated.resources.live_tv_test_testing
 import nuvio.composeapp.generated.resources.live_tv_xtream_title
 import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.liveTvSettingsContent(
     isTablet: Boolean,
     uiState: LiveTvUiState,
+    connectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onTestConnection: (LiveTvConnectionTarget) -> Unit,
 ) {
     if (uiState.hasPlaylist) {
         item {
@@ -135,7 +144,12 @@ internal fun LazyListScope.liveTvSettingsContent(
             isTablet = isTablet,
         ) {
             SettingsGroup(isTablet = isTablet) {
-                LiveTvProviderSettingsRow(isTablet, uiState)
+                LiveTvProviderSettingsRow(
+                    isTablet = isTablet,
+                    uiState = uiState,
+                    connectionTestStates = connectionTestStates,
+                    onTestConnection = onTestConnection,
+                )
             }
         }
     }
@@ -149,6 +163,8 @@ internal fun LazyListScope.liveTvSettingsContent(
                 LiveTvPlaylistSourcesRow(
                     isTablet = isTablet,
                     uiState = uiState,
+                    connectionTestStates = connectionTestStates,
+                    onTestConnection = onTestConnection,
                     onUrlAdded = LiveTvRepository::addPlaylistUrl,
                     onPlaylistUpdated = LiveTvRepository::updatePlaylist,
                     onPlaylistEnabledChanged = LiveTvRepository::setPlaylistEnabled,
@@ -167,6 +183,8 @@ internal fun LazyListScope.liveTvSettingsContent(
                 LiveTvEpgSettingsRow(
                     isTablet = isTablet,
                     uiState = uiState,
+                    connectionTestStates = connectionTestStates,
+                    onTestConnection = onTestConnection,
                 )
             }
         }
@@ -255,6 +273,8 @@ private fun LiveTvManualReloadRow(
 private fun LiveTvEpgSettingsRow(
     isTablet: Boolean,
     uiState: LiveTvUiState,
+    connectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onTestConnection: (LiveTvConnectionTarget) -> Unit,
 ) {
     LaunchedEffect(Unit) {
         LiveTvRepository.ensureChannelsLoaded()
@@ -415,7 +435,9 @@ private fun LiveTvEpgSettingsRow(
                 uiState.epgSources.forEach { source ->
                     LiveTvEpgSourceRow(
                         source = source,
+                        testState = connectionTestStates[source.id],
                         onEnabledChanged = { isEnabled -> LiveTvRepository.setEpgSourceEnabled(source.id, isEnabled) },
+                        onTestConnection = { onTestConnection(LiveTvConnectionTarget.Epg(source)) },
                         onRemove = { LiveTvRepository.removeEpgSource(source.id) },
                     )
                 }
@@ -427,7 +449,9 @@ private fun LiveTvEpgSettingsRow(
 @Composable
 private fun LiveTvEpgSourceRow(
     source: LiveTvEpgSource,
+    testState: LiveTvConnectionTestState?,
     onEnabledChanged: (Boolean) -> Unit,
+    onTestConnection: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val enabledLabel = stringResource(
@@ -489,14 +513,31 @@ private fun LiveTvEpgSourceRow(
                 onCheckedChange = onEnabledChanged,
             )
         }
-        TextButton(onClick = onRemove) {
-            Text(stringResource(Res.string.action_remove))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = onTestConnection,
+                enabled = testState?.isTesting != true,
+            ) {
+                Text(liveTvConnectionTestButtonLabel(testState))
+            }
+            TextButton(onClick = onRemove) {
+                Text(stringResource(Res.string.action_remove))
+            }
         }
+        LiveTvConnectionTestResult(testState)
     }
 }
 
 @Composable
-private fun LiveTvProviderSettingsRow(isTablet: Boolean, uiState: LiveTvUiState) {
+private fun LiveTvProviderSettingsRow(
+    isTablet: Boolean,
+    uiState: LiveTvUiState,
+    connectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onTestConnection: (LiveTvConnectionTarget) -> Unit,
+) {
     val padding = if (isTablet) 20.dp else 16.dp
     var xtreamServer by rememberSaveable(uiState.xtreamSettings.serverUrl) { mutableStateOf(uiState.xtreamSettings.serverUrl) }
     var xtreamUser by rememberSaveable(uiState.xtreamSettings.username) { mutableStateOf(uiState.xtreamSettings.username) }
@@ -512,13 +553,27 @@ private fun LiveTvProviderSettingsRow(isTablet: Boolean, uiState: LiveTvUiState)
         OutlinedTextField(xtreamServer, { xtreamServer = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.live_tv_xtream_server)) })
         OutlinedTextField(xtreamUser, { xtreamUser = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.live_tv_username)) })
         OutlinedTextField(xtreamPassword, { xtreamPassword = it }, Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(stringResource(Res.string.live_tv_password)) })
+        val xtreamDraft = LiveTvXtreamSettings(xtreamServer.trim(), xtreamUser.trim(), xtreamPassword.trim())
+        val xtreamTestState = connectionTestStates["xtream"]
+        val xtreamCanTest = xtreamDraft.isConfigured
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { LiveTvRepository.saveXtreamSettings(LiveTvXtreamSettings(xtreamServer, xtreamUser, xtreamPassword)) },
-                enabled = xtreamServer.isNotBlank() && xtreamUser.isNotBlank() && xtreamPassword.isNotBlank(),
+                onClick = { LiveTvRepository.saveXtreamSettings(xtreamDraft) },
+                enabled = xtreamCanTest,
             ) { Text(stringResource(Res.string.live_tv_connect)) }
-            if (uiState.xtreamSettings.isConfigured) OutlinedButton(onClick = LiveTvRepository::removeXtream) { Text(stringResource(Res.string.live_tv_disconnect)) }
+            if (uiState.xtreamSettings.isConfigured) {
+                OutlinedButton(onClick = LiveTvRepository::removeXtream) {
+                    Text(stringResource(Res.string.live_tv_disconnect))
+                }
+            }
+            OutlinedButton(
+                onClick = { onTestConnection(LiveTvConnectionTarget.Xtream(xtreamDraft)) },
+                enabled = xtreamCanTest && xtreamTestState?.isTesting != true,
+            ) {
+                Text(liveTvConnectionTestButtonLabel(xtreamTestState))
+            }
         }
+        LiveTvConnectionTestResult(xtreamTestState)
 
         HorizontalDivider()
         Text(stringResource(Res.string.live_tv_stalker_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -527,13 +582,32 @@ private fun LiveTvProviderSettingsRow(isTablet: Boolean, uiState: LiveTvUiState)
         OutlinedTextField(stalkerMac, { stalkerMac = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.live_tv_stalker_mac)) })
         OutlinedTextField(stalkerUser, { stalkerUser = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.live_tv_username)) })
         OutlinedTextField(stalkerPassword, { stalkerPassword = it }, Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text(stringResource(Res.string.live_tv_password)) })
+        val stalkerDraft = LiveTvStalkerSettings(
+            stalkerPortal.trim(),
+            stalkerMac.trim(),
+            stalkerUser.trim(),
+            stalkerPassword.trim(),
+        )
+        val stalkerTestState = connectionTestStates["stalker"]
+        val stalkerCanTest = stalkerDraft.isConfigured
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                onClick = { LiveTvRepository.saveStalkerSettings(LiveTvStalkerSettings(stalkerPortal, stalkerMac, stalkerUser, stalkerPassword)) },
-                enabled = stalkerPortal.isNotBlank() && stalkerMac.isNotBlank(),
+                onClick = { LiveTvRepository.saveStalkerSettings(stalkerDraft) },
+                enabled = stalkerCanTest,
             ) { Text(stringResource(Res.string.live_tv_connect)) }
-            if (uiState.stalkerSettings.isConfigured) OutlinedButton(onClick = LiveTvRepository::removeStalker) { Text(stringResource(Res.string.live_tv_disconnect)) }
+            if (uiState.stalkerSettings.isConfigured) {
+                OutlinedButton(onClick = LiveTvRepository::removeStalker) {
+                    Text(stringResource(Res.string.live_tv_disconnect))
+                }
+            }
+            OutlinedButton(
+                onClick = { onTestConnection(LiveTvConnectionTarget.Stalker(stalkerDraft)) },
+                enabled = stalkerCanTest && stalkerTestState?.isTesting != true,
+            ) {
+                Text(liveTvConnectionTestButtonLabel(stalkerTestState))
+            }
         }
+        LiveTvConnectionTestResult(stalkerTestState)
     }
 }
 
@@ -580,6 +654,8 @@ private fun LiveTvNavigationVisibilityRow(
 private fun LiveTvPlaylistSourcesRow(
     isTablet: Boolean,
     uiState: LiveTvUiState,
+    connectionTestStates: Map<String, LiveTvConnectionTestState>,
+    onTestConnection: (LiveTvConnectionTarget) -> Unit,
     onUrlAdded: (String?, String) -> Unit,
     onPlaylistUpdated: (playlistId: String, name: String, source: String) -> Unit,
     onPlaylistEnabledChanged: (playlistId: String, isEnabled: Boolean) -> Unit,
@@ -684,6 +760,8 @@ private fun LiveTvPlaylistSourcesRow(
                 uiState.playlists.forEach { playlist ->
                     LiveTvPlaylistRow(
                         playlist = playlist,
+                        testState = connectionTestStates[playlist.id],
+                        onTestConnection = { onTestConnection(LiveTvConnectionTarget.Playlist(playlist)) },
                         onUpdate = { name, source -> onPlaylistUpdated(playlist.id, name, source) },
                         onEnabledChanged = { isEnabled -> onPlaylistEnabledChanged(playlist.id, isEnabled) },
                         onRemove = { onPlaylistRemoved(playlist.id) },
@@ -697,6 +775,8 @@ private fun LiveTvPlaylistSourcesRow(
 @Composable
 private fun LiveTvPlaylistRow(
     playlist: LiveTvPlaylist,
+    testState: LiveTvConnectionTestState?,
+    onTestConnection: () -> Unit,
     onUpdate: (name: String, source: String) -> Unit,
     onEnabledChanged: (Boolean) -> Unit,
     onRemove: () -> Unit,
@@ -841,6 +921,14 @@ private fun LiveTvPlaylistRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (playlist.type == LiveTvPlaylistType.Url) {
+                        OutlinedButton(
+                            onClick = onTestConnection,
+                            enabled = testState?.isTesting != true,
+                        ) {
+                            Text(liveTvConnectionTestButtonLabel(testState))
+                        }
+                    }
                     TextButton(onClick = { isEditing = true }) {
                         Text(stringResource(Res.string.live_tv_settings_edit_playlist))
                     }
@@ -848,6 +936,7 @@ private fun LiveTvPlaylistRow(
                         Text(stringResource(Res.string.action_remove))
                     }
                 }
+                LiveTvConnectionTestResult(testState)
             }
         }
     }
@@ -869,3 +958,32 @@ private fun liveTvOutlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = MaterialTheme.colorScheme.surface,
     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
 )
+
+@Composable
+private fun LiveTvConnectionTestResult(state: LiveTvConnectionTestState?) {
+    if (state == null) return
+    val message = when {
+        state.isTesting -> stringResource(Res.string.live_tv_test_testing)
+        state.error != null -> stringResource(Res.string.live_tv_test_failed, state.error)
+        state.channelCount != null -> stringResource(Res.string.live_tv_test_channels, state.channelCount)
+        state.success -> stringResource(Res.string.live_tv_test_connected)
+        else -> return
+    }
+    val color = when {
+        state.error != null -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(
+        text = message,
+        style = MaterialTheme.typography.bodySmall,
+        color = color,
+    )
+}
+
+@Composable
+private fun liveTvConnectionTestButtonLabel(state: LiveTvConnectionTestState?): String =
+    if (state?.isTesting == true) {
+        stringResource(Res.string.live_tv_test_testing)
+    } else {
+        stringResource(Res.string.live_tv_test_connection)
+    }
