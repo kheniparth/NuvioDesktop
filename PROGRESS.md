@@ -118,10 +118,19 @@ Enhanced (copy files only) for Windows and macOS M1.
   AGENTS.md checks (native exclusions, `flock`): `desktopTest` 2090 / 3 failed (2 known Dev baselines + `CollectionCardRemoteImageTest` load flake; same envelope as batch #16); all 61 Live TV tests pass;
   `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton` errors only (Kotlin daemon needed stale `~/.local/share/kotlin/daemon/*.run` cleanup before Android compile would connect).
   No feature code change; PROGRESS D5 landing only. Parth Windows visual tab/playback check still open.
+- 2026-11-29: [TEC-16](/TEC/issues/TEC-16) (D7 Provider bootstrap + Windows packaging) — on branch
+  `paperclip/TEC-16-windows-packaging`: `scripts/desktop-livetv.sh --windows` (proxy M3U/Xtream only; never
+  writes Stalker portal/MAC), `scripts/windows-sync.sh` + `scripts/windows-package.ps1` brought over from the
+  Enhanced Windows checkout (`~/nuvio/nuvio-win`, adapted for this fork). Windows
+  `:composeApp:createDistributable` PASS → `~/nuvio/apks/nuvio-desktop-windows-20261129/` (+ `.tar.gz`).
+  AGENTS.md checks: `desktopTest` 2090 / 2 known baseline failures; `compileKotlinDesktop` PASS. MSI skipped
+  (WiX not installed on beast).
 
 ## Current state (2026-11-29)
-- `Dev` is `cad93a410` (PROGRESS docs on top of PR #27 S3 On Demand `d62f0a184`; S2 Sports PR #26; S1 Guide PR #25).
+- `Dev` is `0c81500a3` (PROGRESS docs on top of PR #27 S3 On Demand; S2 Sports PR #26; S1 Guide PR #25).
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
+- **D7 ready for test ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows`, sync/package scripts, and
+  Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
 - **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) verified on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; parent [TEC-14](/TEC/issues/TEC-14) ready for PM2/Tester3 close-out after this docs PR.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
@@ -198,23 +207,33 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) are `MERGED`.
 
 ## Next steps
-1. PM2 / Tester3: close out [TEC-14](/TEC/issues/TEC-14) after this D5 docs PR merges (S1–S3 already Tester3 PASS); optional Windows visual tab switch Channels → Guide → Sports → On Demand.
+1. PM2 / Tester3: packaging test batch for [TEC-16](/TEC/issues/TEC-16) (bootstrap `--windows` + Windows
+   distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`).
 2. Parth Windows visual/playback check (still open):
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
-3. **D6** in-player channel switching.
-4. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
-   and Parth checks Windows and macOS by hand.
+   - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 package.
+3. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
+4. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
 5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
-- Live TV sources: `scripts/desktop-livetv.sh` reads `/mnt/d/stalker/.env` (`ADDON_PUBLIC_URL`,
-  `ADDON_TOKEN`) and writes M3U/Xtream proxy sources to `nuvio_live_tv.properties` for `NUVIO_PROFILE_ID`
-  (default 1). Close Nuvio first — the script exits 3 while the app runs; an unchanged rerun reports
-  "already up to date". It also exits 3 (and writes nothing) if the running check itself cannot run:
-  `tasklist.exe` unavailable on WSL, or `pgrep` missing elsewhere. `NUVIO_DESKTOP_CONFIG_DIR` overrides the
-  config dir and `--dry-run` prints the plan without writing. Rerun after a Live TV settings reset.
+- Live TV sources: `scripts/desktop-livetv.sh [--windows] [--dry-run]` reads `/mnt/d/stalker/.env`
+  (`ADDON_PUBLIC_URL`, `ADDON_TOKEN`) and writes M3U/Xtream proxy sources to `nuvio_live_tv.properties` for
+  `NUVIO_PROFILE_ID` (default 1). `--windows` forces `%APPDATA%\Nuvio` (also the default under WSL). Close
+  Nuvio first — the script exits 3 while the app runs; an unchanged rerun reports "already up to date". It
+  also exits 3 (and writes nothing) if the running check itself cannot run: `tasklist.exe` unavailable on
+  WSL, or `pgrep` missing elsewhere. Missing `.env` exits 1 and writes nothing. Never prints the token.
+  `NUVIO_DESKTOP_CONFIG_DIR` overrides the config dir. Rerun after a Live TV settings reset. Stalker portal
+  URL/MAC are never written (TEC-426 / AGENTS.md).
+- **Windows package (one command from WSL):**
+  `bash scripts/windows-sync.sh && /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File 'C:\Users\kheni\src\nuvio-desktop-build\scripts\windows-package.ps1'`.
+  Sync mirrors this clone to `C:\Users\kheni\src\nuvio-desktop-build` and copies `libmpv-2.dll` from
+  `~/nuvio/nuvio-win-runtime`. Run the `.ps1` from the Windows path (not `\\wsl$`) so PowerShell exits cleanly.
+  Package builds `Nuvio.exe` via `:composeApp:createDistributable` (JDK 17 + WebView2 + MSVC on Windows). MSI
+  (`packageReleaseMsi`) needs WiX, which is not installed on beast. Copy the app folder to
+  `~/nuvio/apks/nuvio-desktop-windows-YYYYMMDD` (and optionally `tar czf` it).
 - Upstream: `bash scripts/upstream-sync.sh` from a clean `Dev` (creates `sync/upstream-YYYYMMDD`, runs
   checks, does not push).
 - Parth checks Windows (and Mac for macOS) by hand.
