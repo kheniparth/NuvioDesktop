@@ -61,13 +61,14 @@ PowerShell (native Windows):
 ```powershell
 .\gradlew.bat :composeApp:packageReleaseMsi --rerun-tasks
 ```
+Note: `packageReleaseMsi` requires WiX, which is not installed on beast. The route that works on beast is `:composeApp:createDistributable`, which produces `Nuvio.exe`.
 
 WSL to Windows cross-compile (requires libmpv runtime and PowerShell):
 ```bash
 bash scripts/windows-sync.sh && /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe \
   -NoProfile -ExecutionPolicy Bypass -File 'C:\Users\<user>\src\nuvio-desktop-build\scripts\windows-package.ps1'
 ```
-This builds `Nuvio.exe` via `:composeApp:createDistributable` and saves artifacts to `~/nuvio/apks/`.
+This builds `Nuvio.exe` via `:composeApp:createDistributable` and leaves output under `composeApp\build\compose\binaries` in the Windows build folder (`C:\Users\<user>\src\nuvio-desktop-build`). Copying to `~/nuvio/apks/` is a manual step (see `PROGRESS.md`).
 
 macOS:
 
