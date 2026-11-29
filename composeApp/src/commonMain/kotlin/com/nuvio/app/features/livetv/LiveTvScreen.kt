@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -68,16 +70,26 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.action_retry
 import nuvio.composeapp.generated.resources.live_tv_guide_empty_message
 import nuvio.composeapp.generated.resources.live_tv_guide_empty_title
 import nuvio.composeapp.generated.resources.live_tv_no_matching_channels_message
 import nuvio.composeapp.generated.resources.live_tv_no_matching_channels_title
+import nuvio.composeapp.generated.resources.live_tv_on_demand_empty_message
+import nuvio.composeapp.generated.resources.live_tv_on_demand_empty_title
+import nuvio.composeapp.generated.resources.live_tv_on_demand_load_failed
+import nuvio.composeapp.generated.resources.live_tv_on_demand_movies
+import nuvio.composeapp.generated.resources.live_tv_on_demand_search_placeholder
+import nuvio.composeapp.generated.resources.live_tv_on_demand_series
+import nuvio.composeapp.generated.resources.live_tv_on_demand_unavailable_message
+import nuvio.composeapp.generated.resources.live_tv_on_demand_unavailable_title
 import nuvio.composeapp.generated.resources.live_tv_section_channels
 import nuvio.composeapp.generated.resources.live_tv_section_guide
 import nuvio.composeapp.generated.resources.live_tv_section_on_demand
@@ -95,8 +107,13 @@ private enum class LiveTvSection(val label: StringResource) {
     OnDemand(Res.string.live_tv_section_on_demand),
 }
 
+private val LiveTvOnDemandGridGap = 10.dp
+
 @Composable
-fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
+fun LiveTvScreen(
+    onChannelClick: (LiveTvChannel) -> Unit,
+    onVodClick: (LiveTvVodPlayback) -> Unit = {},
+) {
     LaunchedEffect(Unit) {
         LiveTvRepository.ensureChannelsLoaded()
     }
@@ -108,6 +125,12 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
     var selectedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
     var guideSheetChannelId by rememberSaveable { mutableStateOf<String?>(null) }
     var sportsFilterKey by rememberSaveable { mutableStateOf(LIVE_TV_SPORTS_FILTER_ALL) }
+    var vodKind by rememberSaveable { mutableStateOf(LiveTvVodKind.Movies) }
+    var vodCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var seriesSheetItemId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val onDemandState by LiveTvOnDemandRepository.uiState.collectAsState()
+    val hasVodProvider = uiState.xtreamSettings.isEnabled && uiState.xtreamSettings.isConfigured
 
     val epgNowMillis = rememberLiveTvEpgNowMillis()
     val guideScrollState = rememberScrollState()
@@ -149,6 +172,27 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
     LaunchedEffect(selectedCategoryKey) {
         selectedChannelId = null
         searchQuery = ""
+    }
+
+    LaunchedEffect(section, vodKind, hasVodProvider) {
+        if (section == LiveTvSection.OnDemand && hasVodProvider) {
+            LiveTvOnDemandRepository.ensureLoaded(vodKind)
+        }
+    }
+
+    LaunchedEffect(section) {
+        if (section != LiveTvSection.OnDemand) {
+            LiveTvOnDemandRepository.cancelActiveLoads()
+        }
+    }
+
+    val vodCatalog = onDemandState.catalog(vodKind)
+    val visibleVod = remember(vodCatalog.catalog.items, vodCategoryId, searchQuery) {
+        filterLiveTvVodItems(vodCatalog.catalog.items, vodCategoryId, searchQuery)
+    }
+
+    val seriesSheetItem = remember(seriesSheetItemId, vodCatalog.catalog.items) {
+        seriesSheetItemId?.let { id -> vodCatalog.catalog.items.firstOrNull { it.id == id } }
     }
 
     LaunchedEffect(section, guideWindowStart, guideChannels.isNotEmpty()) {
@@ -257,21 +301,53 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
                         .weight(1f)
                         .fillMaxWidth(),
                 ) {
-                    CategoriesColumn(
-                        categories = if (section == LiveTvSection.Sports) sportsCategories else categories,
-                        selectedCategory = if (section == LiveTvSection.Sports) sportsFilterKey else selectedCategoryKey,
-                        onCategoryClick = { category ->
-                            if (section == LiveTvSection.Sports) {
-                                sportsFilterKey = category.key
-                            } else {
-                                selectedCategoryKey = category.key
-                            }
-                        },
-                        modifier = Modifier
-                            .width(240.dp)
-                            .fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.surfaceContainer),
-                    )
+                    when {
+                        section == LiveTvSection.OnDemand && hasVodProvider -> {
+                            VodLeftColumn(
+                                vodKind = vodKind,
+                                onKindSelected = { kind ->
+                                    if (kind != vodKind) {
+                                        vodKind = kind
+                                        vodCategoryId = null
+                                    }
+                                },
+                                categories = vodCatalog.catalog.categories,
+                                selectedCategoryId = vodCategoryId,
+                                onCategorySelected = { vodCategoryId = it },
+                                moviesLabel = stringResource(Res.string.live_tv_on_demand_movies),
+                                seriesLabel = stringResource(Res.string.live_tv_on_demand_series),
+                                allLabel = "All",
+                                modifier = Modifier
+                                    .width(240.dp)
+                                    .fillMaxHeight()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                            )
+                        }
+
+                        section == LiveTvSection.Sports -> {
+                            CategoriesColumn(
+                                categories = sportsCategories,
+                                selectedCategory = sportsFilterKey,
+                                onCategoryClick = { sportsFilterKey = it.key },
+                                modifier = Modifier
+                                    .width(240.dp)
+                                    .fillMaxHeight()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                            )
+                        }
+
+                        section == LiveTvSection.Channels || section == LiveTvSection.Guide -> {
+                            CategoriesColumn(
+                                categories = categories,
+                                selectedCategory = selectedCategoryKey,
+                                onCategoryClick = { selectedCategoryKey = it.key },
+                                modifier = Modifier
+                                    .width(240.dp)
+                                    .fillMaxHeight()
+                                    .background(MaterialTheme.colorScheme.surfaceContainer),
+                            )
+                        }
+                    }
 
                     when (section) {
                         LiveTvSection.Channels -> {
@@ -325,9 +401,20 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
                             )
                         }
                         LiveTvSection.OnDemand -> {
-                            SectionPlaceholder(
-                                title = stringResource(Res.string.live_tv_section_on_demand),
-                                message = "On Demand browsing lands in a later update.",
+                            OnDemandColumn(
+                                hasVodProvider = hasVodProvider,
+                                vodCatalog = vodCatalog,
+                                visibleVod = visibleVod,
+                                searchQuery = searchQuery,
+                                onSearchChange = { searchQuery = it },
+                                onRetry = { LiveTvOnDemandRepository.refresh(vodKind) },
+                                onItemClick = { item ->
+                                    when (item.kind) {
+                                        LiveTvVodKind.Movies ->
+                                            LiveTvOnDemandRepository.moviePlayback(item)?.let(onVodClick)
+                                        LiveTvVodKind.Series -> seriesSheetItemId = item.id
+                                    }
+                                },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
@@ -335,6 +422,17 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
                         }
                     }
                 }
+            }
+
+            seriesSheetItem?.let { series ->
+                LiveTvSeriesSheet(
+                    series = series,
+                    onEpisodeClick = { episode ->
+                        seriesSheetItemId = null
+                        onVodClick(LiveTvOnDemandRepository.episodePlayback(series, episode))
+                    },
+                    onDismiss = { seriesSheetItemId = null },
+                )
             }
 
             guideSheetChannel?.let { channel ->
@@ -497,6 +595,136 @@ private fun SectionPlaceholder(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun VodLeftColumn(
+    vodKind: LiveTvVodKind,
+    onKindSelected: (LiveTvVodKind) -> Unit,
+    categories: List<LiveTvVodCategory>,
+    selectedCategoryId: String?,
+    onCategorySelected: (String?) -> Unit,
+    moviesLabel: String,
+    seriesLabel: String,
+    allLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item {
+            CategoryRow(
+                category = LiveTvCategory("kind:movies", moviesLabel),
+                isSelected = vodKind == LiveTvVodKind.Movies,
+                onClick = { onKindSelected(LiveTvVodKind.Movies) },
+            )
+        }
+        item {
+            CategoryRow(
+                category = LiveTvCategory("kind:series", seriesLabel),
+                isSelected = vodKind == LiveTvVodKind.Series,
+                onClick = { onKindSelected(LiveTvVodKind.Series) },
+            )
+        }
+        item { Spacer(modifier = Modifier.height(8.dp)) }
+        item {
+            CategoryRow(
+                category = LiveTvCategory("cat:all", allLabel),
+                isSelected = selectedCategoryId == null,
+                onClick = { onCategorySelected(null) },
+            )
+        }
+        items(categories, key = { it.id }) { category ->
+            CategoryRow(
+                category = LiveTvCategory("cat:${category.id}", category.name),
+                isSelected = selectedCategoryId == category.id,
+                onClick = { onCategorySelected(category.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun OnDemandColumn(
+    hasVodProvider: Boolean,
+    vodCatalog: LiveTvVodCatalogState,
+    visibleVod: List<LiveTvVodItem>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onRetry: () -> Unit,
+    onItemClick: (LiveTvVodItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when {
+        !hasVodProvider -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                HomeEmptyStateCard(
+                    title = stringResource(Res.string.live_tv_on_demand_unavailable_title),
+                    message = stringResource(Res.string.live_tv_on_demand_unavailable_message),
+                )
+            }
+        }
+
+        vodCatalog.catalog.items.isEmpty() && (vodCatalog.isLoading || !vodCatalog.hasLoaded) -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        vodCatalog.catalog.items.isEmpty() && vodCatalog.errorMessage != null -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                HomeEmptyStateCard(
+                    title = stringResource(Res.string.live_tv_on_demand_load_failed),
+                    message = vodCatalog.errorMessage.orEmpty(),
+                    actionLabel = stringResource(Res.string.action_retry),
+                    onActionClick = onRetry,
+                )
+            }
+        }
+
+        visibleVod.isEmpty() -> {
+            Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                HomeEmptyStateCard(
+                    title = stringResource(Res.string.live_tv_on_demand_empty_title),
+                    message = stringResource(Res.string.live_tv_on_demand_empty_message),
+                )
+            }
+        }
+
+        else -> {
+            BoxWithConstraints(modifier = modifier) {
+                val vodColumns = ((maxWidth - 24.dp) / LiveTvVodMinCellWidth)
+                    .toInt()
+                    .coerceIn(3, 8)
+                Column {
+                    SearchField(
+                        query = searchQuery,
+                        onQueryChange = onSearchChange,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        placeholder = stringResource(Res.string.live_tv_on_demand_search_placeholder),
+                    )
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(LiveTvOnDemandGridGap),
+                    ) {
+                        liveTvVodGrid(
+                            items = visibleVod,
+                            columns = vodColumns,
+                            gap = LiveTvOnDemandGridGap,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -694,6 +922,7 @@ private fun SearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester = remember { FocusRequester() },
+    placeholder: String = "Search channels",
 ) {
     Box(
         modifier = modifier
@@ -728,6 +957,16 @@ private fun SearchField(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {}),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    inner()
+                },
             )
 
             if (query.isNotEmpty()) {

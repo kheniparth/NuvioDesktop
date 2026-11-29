@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (TEC-480 section shell + Guide merged). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (TEC-482 On Demand S3 on branch). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -79,6 +79,13 @@ Enhanced (copy files only) for Windows and macOS M1.
   (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)). M3U/Xtream/Stalker report a channel count, EPG
   reports `Connected`, and failures show the sanitized source error under that row. Testing never saves
   settings, and only the testing row's button is disabled.
+- 2026-11-29: [TEC-482](/TEC/issues/TEC-482) (TEC-14 S3) — On Demand on `paperclip/TEC-14-ondemand`: Xtream VOD
+  catalog + two-column UI (Movies/Series + categories left, poster grid right), series bottom sheet, VOD
+  playback via `liveTvVodPlayerLaunch` / existing `PlayerLaunchStore`. After S2 merged ([PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26)),
+  rebased onto post-S2 `Dev`; single conflict in `LiveTvScreen.kt` (kept Sports left column + On Demand `VodLeftColumn`).
+  Dev2 checks (native exclusions, `flock`): `compileKotlinDesktop` PASS; `compileAndroidMain` — 10 known `PointerButton` errors only;
+  `desktopTest` — 2089 tests, 3 failed (known baseline + flaky `PluginRuntimeDesktopTest` under shared load);
+  `LiveTvPlayerLaunchTest` PASS. [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) handed to PM2 for batch #16.
 - 2026-11-29: [TEC-480](/TEC/issues/TEC-480) (TEC-14 S1) — Live TV section shell + Guide ported:
   `LiveTvSection` tabs (Channels / Guide / Sports / On Demand), `LiveTvEpgUi.kt` + `LiveTvGuide.kt`
   (category column 240dp left, one-line names, 30-min window start), Sports/On Demand placeholders.
@@ -170,7 +177,7 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26) are `MERGED`.
 
 ## Next steps
-1. [TEC-482](/TEC/issues/TEC-482) (S3 On Demand) — open PR → Tester3 batch; Parth Windows Xtream movie playback.
+1. [TEC-482](/TEC/issues/TEC-482) (S3 On Demand) — [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) ready to test (rebased onto post-S2 `Dev`); Parth Windows Xtream movie playback.
 2. Parth Windows visual/playback check: Sports tab scores load and a matching channel chip plays (open from TEC-481).
 3. D6 in-player channel switching.
 4. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,

@@ -119,6 +119,7 @@ import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.livetv.LiveTvRepository
 import com.nuvio.app.features.livetv.liveTvPlayerLaunch
+import com.nuvio.app.features.livetv.liveTvVodPlayerLaunch
 import com.nuvio.app.features.library.LibrarySection
 import com.nuvio.app.features.library.rememberLibrarySectionTitleResolver
 import com.nuvio.app.features.library.LibrarySortOption
@@ -1636,6 +1637,11 @@ internal fun MainAppContent(
                                         val launchId = PlayerLaunchStore.put(playerLaunch)
                                         navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
                                     }
+                                },
+                                onLiveTvVodClick = { vod ->
+                                    val playerLaunch = liveTvVodPlayerLaunch(vod, activePlaybackProfileId)
+                                    val launchId = PlayerLaunchStore.put(playerLaunch)
+                                    navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
                                 },
                                 onRequestedSettingsPageConsumed = {
                                     requestedSettingsPageName = null
