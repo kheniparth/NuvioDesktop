@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (TEC-482 On Demand S3 merged). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (TEC-483 D5 Guide/Sports/On Demand integration check). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -112,17 +112,25 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) merged into `Dev` as `d62f0a184` by Tester3.
   **Note:** WSL has no Xtream provider configured; no real VOD list was fetched and no movie/episode actually played.
   Parth's Windows Xtream movie playback + visual check remains open.
+- 2026-11-29: [TEC-483](/TEC/issues/TEC-483) (TEC-14 S4 / D5 integration) — verified on `Dev` `cad93a410` (post PR #27 docs).
+  Cancel-on-leave confirmed in `LiveTvScreen`: leaving Sports calls `LiveTvSportsRepository.cancel()` (plus `DisposableEffect` dispose);
+  leaving On Demand calls `LiveTvOnDemandRepository.cancelActiveLoads()`; Sports `refreshIfStale` does not background-retry a failed empty offline state.
+  AGENTS.md checks (native exclusions, `flock`): `desktopTest` 2090 / 3 failed (2 known Dev baselines + `CollectionCardRemoteImageTest` load flake; same envelope as batch #16); all 61 Live TV tests pass;
+  `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton` errors only (Kotlin daemon needed stale `~/.local/share/kotlin/daemon/*.run` cleanup before Android compile would connect).
+  No feature code change; PROGRESS D5 landing only. Parth Windows visual tab/playback check still open.
 
 ## Current state (2026-11-29)
-- `Dev` is `d62f0a184` (PR #27 S3 On Demand merged: Xtream VOD catalog UI + Movies/Series + categories + series sheet + VOD playback; built on PR #26 S2 Sports: ESPN scoreboards + 13 leagues, All/Live/league filters, channel matching; built on PR #25 S1: section tabs + EPG Guide + On Demand placeholder).
-  Built on PR #24 S2–S4: channel filtering + categories, two-column layout + nav, desktop player playback + live progress guard. Built on PR #23 S1 nav + stub (`c7961052f`), PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
+- `Dev` is `cad93a410` (PROGRESS docs on top of PR #27 S3 On Demand `d62f0a184`; S2 Sports PR #26; S1 Guide PR #25).
+  Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
+- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) verified on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; parent [TEC-14](/TEC/issues/TEC-14) ready for PM2/Tester3 close-out after this docs PR.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
   - **TEC-14 S1 merged ([PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25))** as `649e7f7c7`: section tabs + EPG Guide grid + On Demand placeholder.
   - **TEC-14 S2 merged ([PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26))** as `b09fc468`: ESPN sports scoreboards (13 leagues: PL/LaLiga/SerieA/Bundesliga/Ligue1/CL/EL/Liga1-Indo/NBA/NFL/NHL/MLB/UFC), All/Live/league category filters, team/broadcaster channel matching, Retry on failure (TEC-481).
   - **TEC-14 S3 merged ([PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27))** as `d62f0a184`: Xtream VOD catalog (Movies/Series toggle, categories, poster grid, search), series episode sheet (by season), VOD playback via existing `liveTvVodPlayerLaunch` → player route; no Xtream provider shows clear unavailable empty state (TEC-482).
-  - **S2–S4 merged ([PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24))**: channel filtering + category column (S2, TEC-454), two-column layout + keyboard/mouse nav (S3, TEC-455), desktop player playback with headers + VLC UA + live progress guard (S4, TEC-456).
+  - **TEC-14 S4 / D5 integration check ([TEC-483](/TEC/issues/TEC-483)):** cancel-on-leave + full AGENTS.md verification against known baselines (this docs update).
+  - **Channels S2–S4 merged ([PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24))**: channel filtering + category column (S2, TEC-454), two-column layout + keyboard/mouse nav (S3, TEC-455), desktop player playback with headers + VLC UA + live progress guard (S4, TEC-456).
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
   disabled; other rows stay usable. The result renders under that row only: `N channels` for
@@ -190,13 +198,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) are `MERGED`.
 
 ## Next steps
-1. Parth Windows visual/playback check: 
-   - Sports tab (TEC-481): scores load and a matching channel chip plays (open).
-   - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (open; no Xtream provider in WSL means no real catalog/playback observed).
-2. D6 in-player channel switching.
-3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
+1. PM2 / Tester3: close out [TEC-14](/TEC/issues/TEC-14) after this D5 docs PR merges (S1–S3 already Tester3 PASS); optional Windows visual tab switch Channels → Guide → Sports → On Demand.
+2. Parth Windows visual/playback check (still open):
+   - Sports tab (TEC-481): scores load and a matching channel chip plays.
+   - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
+3. **D6** in-player channel switching.
+4. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
    and Parth checks Windows and macOS by hand.
-4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
@@ -230,6 +239,7 @@ Enhanced (copy files only) for Windows and macOS M1.
 - GitHub Issues are disabled on this fork; track work in Paperclip.
 - Managed git wrappers ignore `GIT_AUTHOR_*`; `scripts/upstream-sync.sh` uses `git -c user.*` for merges.
 - Agent runs need a dedicated (agent-scoped) managed GitHub grant for SD3 company-default wakes; personal board grants alone are ignored for those runs.
+- Stale Kotlin daemon run files under `~/.local/share/kotlin/daemon/*.run` (dead ports such as 17314) make `:composeApp:compileAndroidMain` hang on `SYN-SENT`. Delete those `*.run` files (and `/tmp/kotlin-*-is-running`) before retrying; `desktopTest` / `compileKotlinDesktop` can still succeed while Android is stuck.
 
 ## Secrets (never commit)
 `local.properties`, keystores and passwords, any `.env` used for Live TV provider setup
