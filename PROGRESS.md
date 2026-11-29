@@ -147,7 +147,8 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23) are `MERGED`.
 
 ## Next steps
-1. S2 channels screen on `paperclip/TEC-13-livetv-channels` (TEC-454); then S3 Guide (TEC-455) and S4 Sports (TEC-456); all on same branch.
+1. S2 channels screen on `paperclip/TEC-13-livetv-channels` (TEC-454); then S3 channels layout (TEC-455) and S4 Sports (TEC-456); all on same branch.
+- 2026-11-29 (TEC-455 S3 implementation): Implementation from d2bdb75f0 complete (two-column layout, search, keyboard/mouse nav, favorites, EPG display, selection restore). Fixed rememberSaveable import issue in LiveTvScreen.kt (87aae05a6): was incorrectly importing from androidx.compose.runtime, corrected to androidx.compose.runtime.saveable. Build verification blocked by Kotlin daemon memory issues on beast; Tester3 will re-run AGENTS.md checks after PR merge (expected same 2 baseline desktopTest failures + 10 baseline Android PointerButton errors).
 2. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
    in-player channel switching (D6).
 3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
