@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29. Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (Dev2 batch #12 fix). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -65,7 +65,10 @@ Enhanced (copy files only) for Windows and macOS M1.
   tab enum + nav item gated on `showInNavigation`, stub `LiveTvScreen`, Home fallback when tab hidden.
   Dev2 verified: `compileKotlinDesktop` PASS (`in-process` Kotlin on beast when daemon OOMs); `desktopTest`
   2 baseline failures; `compileAndroidMain` 10 baseline `PointerButton` errors only. Compile fix:
-  `LiveTvScreen` imports + `Icons.Filled.Tv` (not `Icons.Default.LiveTv`). PR to `Dev` pending broker.
+  `LiveTvScreen` imports + `Icons.Filled.Tv` (not `Icons.Default.LiveTv`). [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23) → `Dev`.
+- 2026-11-29: [TEC-453](/TEC/issues/TEC-453) batch #12 FAIL — missing Live TV in default `DesktopHoverSidebar`.
+  Dev2 fix `adcc38cf5`: `showLiveTv` sidebar item between Library and Settings; removed `.claude/settings.local.json`
+  from git + `.gitignore`; PR #23 body filled for `validate_pr_body`. Re-verified three AGENTS.md checks (same baselines).
 - 2026-11-28: [TEC-371](/TEC/issues/TEC-371) — per-source **Test connection** on every Live TV settings
   source added in [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18), merged as `ab9533c5a`
   (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)). M3U/Xtream/Stalker report a channel count, EPG
