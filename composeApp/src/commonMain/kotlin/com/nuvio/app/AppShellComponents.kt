@@ -86,6 +86,7 @@ import com.nuvio.app.features.library.LibraryScreen
 import com.nuvio.app.features.library.LibrarySection
 import com.nuvio.app.features.library.LibrarySortOption
 import com.nuvio.app.features.livetv.LiveTvChannel
+import com.nuvio.app.features.livetv.LiveTvVodPlayback
 import com.nuvio.app.features.livetv.LiveTvScreen
 import com.nuvio.app.features.player.PlayerBackReleaseGuard
 import com.nuvio.app.features.player.PlayerBackRequest
@@ -202,6 +203,7 @@ internal data class AppTabActions(
     val onWatchPartySettingsClick: () -> Unit = {},
     val onFolderClick: ((collectionId: String, folderId: String) -> Unit)? = null,
     val onLiveTvChannelClick: (LiveTvChannel) -> Unit = {},
+    val onLiveTvVodClick: (LiveTvVodPlayback) -> Unit = {},
     val onRequestedSettingsPageConsumed: () -> Unit = {},
     val onInitialHomeContentRendered: () -> Unit = {},
 )
@@ -301,7 +303,10 @@ internal fun AppTabHost(
             }
 
             AppScreenTab.LiveTv -> {
-                LiveTvScreen(onChannelClick = actions.onLiveTvChannelClick)
+                LiveTvScreen(
+                    onChannelClick = actions.onLiveTvChannelClick,
+                    onVodClick = actions.onLiveTvVodClick,
+                )
             }
 
             AppScreenTab.Settings -> {

@@ -56,6 +56,22 @@ class LiveTvPlayerLaunchTest {
     }
 
     @Test
+    fun vodLaunchUsesVodContentType() {
+        val vod = LiveTvVodPlayback(
+            id = "vod:1",
+            title = "Movie",
+            streamUrl = "http://example.com/movie.mp4",
+            headers = emptyMap(),
+            streamType = "mp4",
+            posterUrl = "http://example.com/poster.jpg",
+        )
+        val launch = liveTvVodPlayerLaunch(vod, profileId = 1)
+        assertEquals("vod", launch.contentType)
+        assertEquals(vod.streamUrl, launch.sourceUrl)
+        assertEquals(vod.id, launch.parentMetaId)
+    }
+
+    @Test
     fun launchHasCorrectMetadata() {
         val channel = LiveTvChannel(
             id = "ch1",
