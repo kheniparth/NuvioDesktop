@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.Default
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -172,7 +172,7 @@ internal fun MainTabsDestination(
                 add(FloatingNavigationItem(
                     selected = selectedTab == AppScreenTab.LiveTv,
                     onClick = { onTabSelected(AppScreenTab.LiveTv) },
-                    icon = Icons.Default.LiveTv,
+                    icon = Icons.Filled.Tv,
                     label = stringResource(Res.string.live_tv_title),
                 ))
             }
