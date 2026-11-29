@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (Dev2 batch #12 fix). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (S1 merged). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -75,13 +75,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   reports `Connected`, and failures show the sanitized source error under that row. Testing never saves
   settings, and only the testing row's button is disabled.
 
-## Current state (2026-11-28)
-- `Dev` is `ab9533c5a` (PR #17 TEC-439 running-check fix and PR #18 TEC-371 test-connection buttons on
+## Current state (2026-11-29)
+- `Dev` is `c7961052f` (PR #23 S1 nav + stub merged, on PR #18 TEC-371 test-connection buttons on
   PR #16 TEC-429 scripts on PR #14 TEC-370 settings page).
 - Live TV on `Dev`: data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings
   ([TEC-370](/TEC/issues/TEC-370)), the `scripts/desktop-livetv.sh` source script
   ([TEC-429](/TEC/issues/TEC-429)) with its fail-closed running check ([TEC-439](/TEC/issues/TEC-439)),
-  and per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
+  per-source connection testing ([TEC-371](/TEC/issues/TEC-371)), and S1 navigation entry + stub screen
+  gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
   Channels/Guide/Sports UI, playback and in-player switching are still to come.
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
@@ -90,10 +91,9 @@ Enhanced (copy files only) for Windows and macOS M1.
   in the form (so you can test before saving); testing never saves settings. Errors are sanitized
   (configured secrets, URL userinfo, `password=`/`username=`/`token=` query values, MAC addresses) before
   display. Local-file playlists have no test button (D3 is URL-only).
-- Batch #10 ([TEC-448](/TEC/issues/TEC-448)) checks on `ab9533c5a`: `:composeApp:desktopTest` — 2049
-  tests, 2 failed (the two known Dev baseline failures), `LiveTvConnectionTesterTest` 4/4 PASS;
-  `:composeApp:compileKotlinDesktop` — PASS; `:composeApp:compileAndroidMain` — only the known
-  `PointerButton` baseline errors. Visual check on Windows is still Parth's.
+- Batch #13 ([TEC-462](/TEC/issues/TEC-462)) checks on `3d7ccbbff` (S1 head before merge): `:composeApp:desktopTest` — 2049
+  tests, 2 failed (the two known Dev baseline failures), no regressions; `:composeApp:compileKotlinDesktop` — PASS; `:composeApp:compileAndroidMain` — only the known
+  `PointerButton` baseline errors. S1 merged as `c7961052f`; branch left at `3d7ccbbff` for S2 (TEC-454). Visual check on Windows is still Parth's.
 - `sync/upstream-20261120` stays at `e69090674` (merged; not rebased or force-pushed).
 - Live TV data layer: M3U/Xtream/Stalker loaders in `features/livetv/`, EPG parsing incl. gzip, `AppFileCache` +
   `LiveTvStorage` actuals for desktop/Android/iOS, and `LiveTvStalkerGate` with a once-only 401
@@ -142,11 +142,12 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #14](https://github.com/kheniparth/NuvioDesktop/pull/14),
   [PR #15](https://github.com/kheniparth/NuvioDesktop/pull/15),
   [PR #16](https://github.com/kheniparth/NuvioDesktop/pull/16),
-  [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17) and
-  [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18) are `MERGED`.
+  [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17),
+  [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18), and
+  [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23) are `MERGED`.
 
 ## Next steps
-1. Open PR `paperclip/TEC-13-livetv-channels` → `Dev` for TEC-453 S1; Tester3 pass; then S2 channels on same branch (TEC-454).
+1. S2 channels screen on `paperclip/TEC-13-livetv-channels` (TEC-454); then S3 Guide (TEC-455) and S4 Sports (TEC-456); all on same branch.
 2. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
    in-player channel switching (D6).
 3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
