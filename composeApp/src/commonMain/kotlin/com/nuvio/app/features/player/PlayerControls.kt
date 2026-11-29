@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.SmartDisplay
 import com.nuvio.app.core.ui.NuvioLoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -705,7 +706,6 @@ private fun ProgressControls(
     val audioPainter = appIconPainter(AppIconResource.PlayerAudioFilled)
     val sourcePainter = appIconPainter(AppIconResource.PlayerSource)
     val episodesPainter = appIconPainter(AppIconResource.PlayerEpisodes)
-    val channelsPainter = appIconPainter(AppIconResource.LiveTv)
 
     Column(modifier = modifier) {
         PlayerChapterTitle(
@@ -782,8 +782,8 @@ private fun ProgressControls(
                     }
                     if (onLiveChannelsClick != null) {
                         PlayerActionPillButton(
-                            label = stringResource(Res.string.compose_player_channels),
-                            painter = channelsPainter,
+                            label = "Channels",
+                            icon = Icons.Rounded.SmartDisplay,
                             onClick = onLiveChannelsClick,
                         )
                     }

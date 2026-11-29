@@ -124,6 +124,7 @@ internal fun FoldControls(
     onAudioClick: () -> Unit,
     onSourcesClick: (() -> Unit)?,
     onEpisodesClick: (() -> Unit)?,
+    onLiveChannelsClick: (() -> Unit)?,
     onChaptersClick: (() -> Unit)?,
     chapters: List<PlayerChapter>,
     onSpeedClick: () -> Unit,

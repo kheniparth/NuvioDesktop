@@ -702,9 +702,10 @@ private fun PlayerScreenRuntime.switchToPreparedLiveChannel(channel: LiveTvChann
         controlsVisible = true
         return
     }
-    if (shouldTrackWatchProgress) {
-        flushWatchProgress()
-    }
+    // Live TV doesn't track watch progress
+    // if (shouldTrackWatchProgress) {
+    //     flushWatchProgress()
+    // }
     stopActiveP2pStream()
     activeSourceUrl = channel.streamUrl
     activeSourceAudioUrl = null
@@ -728,7 +729,6 @@ private fun PlayerScreenRuntime.switchToPreparedLiveChannel(channel: LiveTvChann
         isLoading = true,
         videoWidth = 0,
         videoHeight = 0,
-        mediaInfoJson = "{}",
     )
     errorMessage = null
 }
