@@ -277,6 +277,7 @@ internal fun MainTabsDestination(
                         onTabSelected = onTabSelected,
                         onProfileSelected = onProfileSelected,
                         onAddProfileRequested = onAddProfileRequested,
+                        showLiveTv = showLiveTvInNavigation,
                         sidebarExpanded = isSidebarExpanded,
                         sidebarWidth = animatedSidebarWidth,
                         hoverSource = sidebarHoverSource,
