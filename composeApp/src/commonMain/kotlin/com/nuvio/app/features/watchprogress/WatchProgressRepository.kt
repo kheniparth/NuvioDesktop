@@ -1327,6 +1327,10 @@ object WatchProgressRepository {
             return
         }
 
+        if (session.contentType == "live") {
+            return
+        }
+
         val progressProvider = activeProgressProvider()
         val effectiveParentMetaId = progressProvider?.normalizeParentContentId(
             parentContentId = session.parentMetaId,

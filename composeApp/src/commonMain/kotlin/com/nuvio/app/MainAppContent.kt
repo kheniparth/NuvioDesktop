@@ -118,6 +118,7 @@ import com.nuvio.app.features.home.components.shouldBlurContinueWatchingArtwork
 import com.nuvio.app.features.library.LibraryItem
 import com.nuvio.app.features.library.LibraryRepository
 import com.nuvio.app.features.livetv.LiveTvRepository
+import com.nuvio.app.features.livetv.liveTvPlayerLaunch
 import com.nuvio.app.features.library.LibrarySection
 import com.nuvio.app.features.library.rememberLibrarySectionTitleResolver
 import com.nuvio.app.features.library.LibrarySortOption
@@ -1625,6 +1626,16 @@ internal fun MainAppContent(
                                             title = folderTitle.ifBlank { collectionsTitle },
                                         )
                                     )
+                                },
+                                onLiveTvChannelClick = { channel ->
+                                    coroutineScope.launch {
+                                        val playableChannel = runCatching {
+                                            LiveTvRepository.prepareForPlayback(channel)
+                                        }.getOrNull() ?: channel
+                                        val playerLaunch = liveTvPlayerLaunch(playableChannel, activePlaybackProfileId)
+                                        val launchId = PlayerLaunchStore.put(playerLaunch)
+                                        navController.navigate(PlayerRoute(launchId = launchId, title = playerLaunch.title))
+                                    }
                                 },
                                 onRequestedSettingsPageConsumed = {
                                     requestedSettingsPageName = null

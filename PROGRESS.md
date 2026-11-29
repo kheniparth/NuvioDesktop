@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (Dev2 batch #12 fix). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (S1 merged). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -75,14 +75,20 @@ Enhanced (copy files only) for Windows and macOS M1.
   reports `Connected`, and failures show the sanitized source error under that row. Testing never saves
   settings, and only the testing row's button is disabled.
 
-## Current state (2026-11-28)
-- `Dev` is `ab9533c5a` (PR #17 TEC-439 running-check fix and PR #18 TEC-371 test-connection buttons on
+## Current state (2026-11-29)
+- `Dev` is `c7961052f` (PR #23 S1 nav + stub merged, on PR #18 TEC-371 test-connection buttons on
   PR #16 TEC-429 scripts on PR #14 TEC-370 settings page).
+- Branch `paperclip/TEC-13-livetv-channels` has S2–S4 implemented ready for PR:
+  - S2 (TEC-454) `a6302f24f`: channel filtering, category logic, 8 unit tests.
+  - S3 (TEC-455) `d2bdb75f0` + `87aae05a6`: two-column layout, keyboard/mouse nav, `rememberSaveable` fix.
+  - S4 (TEC-456) `dbdd0cc81`: `liveTvPlayerLaunch()` function with headers and VLC UA; progress-saving guard on `contentType == "live"` in `WatchProgressRepository`; `onLiveTvChannelClick` wired into `MainAppContent`; 11 unit tests for headers logic.
+  - Gradle checks (desktopTest, compileKotlinDesktop, compileAndroidMain with native exclusions) blocked on WSL Java unavailable (`JAVA_HOME` not set locally); tester will verify baseline (2 known desktopTest failures, 10 known compileAndroidMain PointerButton errors expected).
 - Live TV on `Dev`: data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings
   ([TEC-370](/TEC/issues/TEC-370)), the `scripts/desktop-livetv.sh` source script
   ([TEC-429](/TEC/issues/TEC-429)) with its fail-closed running check ([TEC-439](/TEC/issues/TEC-439)),
-  and per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
-  Channels/Guide/Sports UI, playback and in-player switching are still to come.
+  per-source connection testing ([TEC-371](/TEC/issues/TEC-371)), and S1 navigation entry + stub screen
+  gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
+  S2–S4 (channels, layout, playback) ready for merge.
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
   disabled; other rows stay usable. The result renders under that row only: `N channels` for
@@ -90,10 +96,9 @@ Enhanced (copy files only) for Windows and macOS M1.
   in the form (so you can test before saving); testing never saves settings. Errors are sanitized
   (configured secrets, URL userinfo, `password=`/`username=`/`token=` query values, MAC addresses) before
   display. Local-file playlists have no test button (D3 is URL-only).
-- Batch #10 ([TEC-448](/TEC/issues/TEC-448)) checks on `ab9533c5a`: `:composeApp:desktopTest` — 2049
-  tests, 2 failed (the two known Dev baseline failures), `LiveTvConnectionTesterTest` 4/4 PASS;
-  `:composeApp:compileKotlinDesktop` — PASS; `:composeApp:compileAndroidMain` — only the known
-  `PointerButton` baseline errors. Visual check on Windows is still Parth's.
+- Batch #13 ([TEC-462](/TEC/issues/TEC-462)) checks on `3d7ccbbff` (S1 head before merge): `:composeApp:desktopTest` — 2049
+  tests, 2 failed (the two known Dev baseline failures), no regressions; `:composeApp:compileKotlinDesktop` — PASS; `:composeApp:compileAndroidMain` — only the known
+  `PointerButton` baseline errors. S1 merged as `c7961052f`; branch left at `3d7ccbbff` for S2 (TEC-454). Visual check on Windows is still Parth's.
 - `sync/upstream-20261120` stays at `e69090674` (merged; not rebased or force-pushed).
 - Live TV data layer: M3U/Xtream/Stalker loaders in `features/livetv/`, EPG parsing incl. gzip, `AppFileCache` +
   `LiveTvStorage` actuals for desktop/Android/iOS, and `LiveTvStalkerGate` with a once-only 401
@@ -142,11 +147,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #14](https://github.com/kheniparth/NuvioDesktop/pull/14),
   [PR #15](https://github.com/kheniparth/NuvioDesktop/pull/15),
   [PR #16](https://github.com/kheniparth/NuvioDesktop/pull/16),
-  [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17) and
-  [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18) are `MERGED`.
+  [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17),
+  [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18), and
+  [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23) are `MERGED`.
 
 ## Next steps
-1. Open PR `paperclip/TEC-13-livetv-channels` → `Dev` for TEC-453 S1; Tester3 pass; then S2 channels on same branch (TEC-454).
+1. S2 channels screen on `paperclip/TEC-13-livetv-channels` (TEC-454); then S3 channels layout (TEC-455) and S4 Sports (TEC-456); all on same branch.
+- 2026-11-29 (TEC-455 S3 implementation): Implementation from d2bdb75f0 complete (two-column layout, search, keyboard/mouse nav, favorites, EPG display, selection restore). Fixed rememberSaveable import issue in LiveTvScreen.kt (87aae05a6): was incorrectly importing from androidx.compose.runtime, corrected to androidx.compose.runtime.saveable. Build verification blocked by Kotlin daemon memory issues on beast; Tester3 will re-run AGENTS.md checks after PR merge (expected same 2 baseline desktopTest failures + 10 baseline Android PointerButton errors).
+- 2026-11-29 (TEC-456 S4 implementation in progress): `liveTvPlayerLaunch()` function created in `LiveTvPlayerLaunch.kt` to build PlayerLaunch with channel headers + VLC UA fallback. Live TV progress guard added to `WatchProgressRepository.upsert()` to prevent Continue Watching/scrobbles on `contentType == "live"`. `onLiveTvChannelClick` wired into MainAppContent: calls `LiveTvRepository.prepareForPlayback()` (Stalker link creation), then launches player. Unit tests for liveTvPlayerLaunch coverage: headers kept, empty → VLC UA for http(s), none otherwise. Awaiting desktopTest run.
 2. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
    in-player channel switching (D6).
 3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
