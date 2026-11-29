@@ -40,10 +40,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -66,7 +68,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nuvio.app.core.ui.nuvio
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.live_tv_guide_empty_message
@@ -77,6 +82,7 @@ import nuvio.composeapp.generated.resources.live_tv_section_channels
 import nuvio.composeapp.generated.resources.live_tv_section_guide
 import nuvio.composeapp.generated.resources.live_tv_section_on_demand
 import nuvio.composeapp.generated.resources.live_tv_section_sports
+import nuvio.composeapp.generated.resources.live_tv_sports_filter_live
 import nuvio.composeapp.generated.resources.live_tv_settings_epg_loading
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,6 +107,7 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
     var selectedCategoryKey by rememberSaveable { mutableStateOf("all") }
     var selectedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
     var guideSheetChannelId by rememberSaveable { mutableStateOf<String?>(null) }
+    var sportsFilterKey by rememberSaveable { mutableStateOf(LIVE_TV_SPORTS_FILTER_ALL) }
 
     val epgNowMillis = rememberLiveTvEpgNowMillis()
     val guideScrollState = rememberScrollState()
@@ -156,6 +163,50 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
         guideScrollState.scrollTo(target)
     }
 
+    val sportsState by LiveTvSportsRepository.uiState.collectAsState()
+
+    // Scores load only while the Sports section is visible; the poll refreshes live events and
+    // stops (cancelling in-flight work) as soon as the section is left.
+    LaunchedEffect(section) {
+        if (section != LiveTvSection.Sports) {
+            LiveTvSportsRepository.cancel()
+            return@LaunchedEffect
+        }
+        while (true) {
+            LiveTvSportsRepository.refreshIfStale()
+            delay(30_000L)
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { LiveTvSportsRepository.cancel() }
+    }
+
+    val sportsMatches by produceState(
+        initialValue = emptyMap<String, List<LiveTvChannel>>(),
+        sportsState.events,
+        uiState.channels,
+        section == LiveTvSection.Sports,
+    ) {
+        if (section != LiveTvSection.Sports) return@produceState
+        value = withContext(Dispatchers.Default) {
+            val events = sportsState.events
+            val matched = matchSportsChannelsOnce(events, uiState.channels)
+            events.mapIndexed { index, event -> "${event.league.id}:${event.id}" to matched[index] }.toMap()
+        }
+    }
+    val sportsLiveLabel = stringResource(Res.string.live_tv_sports_filter_live)
+    val sportsCategories = remember(sportsState.events, sportsLiveLabel) {
+        liveTvSportsCategories(sportsState.events, allLabel = "All", liveLabel = sportsLiveLabel)
+    }
+    val visibleSports = remember(sportsState.events, sportsFilterKey) {
+        liveTvSportsFilteredEvents(sportsState.events, sportsFilterKey)
+    }
+    LaunchedEffect(sportsCategories) {
+        if (sportsCategories.none { it.key == sportsFilterKey }) {
+            sportsFilterKey = LIVE_TV_SPORTS_FILTER_ALL
+        }
+    }
+
     val playChannel: (LiveTvChannel) -> Unit = { channel ->
         selectedChannelId = channel.id
         LiveTvRepository.markChannelWatched(channel)
@@ -207,9 +258,15 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
                         .fillMaxWidth(),
                 ) {
                     CategoriesColumn(
-                        categories = categories,
-                        selectedCategory = selectedCategoryKey,
-                        onCategoryClick = { selectedCategoryKey = it.key },
+                        categories = if (section == LiveTvSection.Sports) sportsCategories else categories,
+                        selectedCategory = if (section == LiveTvSection.Sports) sportsFilterKey else selectedCategoryKey,
+                        onCategoryClick = { category ->
+                            if (section == LiveTvSection.Sports) {
+                                sportsFilterKey = category.key
+                            } else {
+                                selectedCategoryKey = category.key
+                            }
+                        },
                         modifier = Modifier
                             .width(240.dp)
                             .fillMaxHeight()
@@ -255,9 +312,13 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
                             )
                         }
                         LiveTvSection.Sports -> {
-                            SectionPlaceholder(
-                                title = stringResource(Res.string.live_tv_section_sports),
-                                message = "Sports scores land in a later update.",
+                            SportsColumn(
+                                state = sportsState,
+                                events = visibleSports,
+                                matchedChannels = sportsMatches,
+                                nowMillis = epgNowMillis,
+                                onChannelClick = playChannel,
+                                onRetry = { LiveTvSportsRepository.refresh() },
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight(),
