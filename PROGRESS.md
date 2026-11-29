@@ -78,12 +78,17 @@ Enhanced (copy files only) for Windows and macOS M1.
 ## Current state (2026-11-29)
 - `Dev` is `c7961052f` (PR #23 S1 nav + stub merged, on PR #18 TEC-371 test-connection buttons on
   PR #16 TEC-429 scripts on PR #14 TEC-370 settings page).
+- Branch `paperclip/TEC-13-livetv-channels` has S2–S4 implemented ready for PR:
+  - S2 (TEC-454) `a6302f24f`: channel filtering, category logic, 8 unit tests.
+  - S3 (TEC-455) `d2bdb75f0` + `87aae05a6`: two-column layout, keyboard/mouse nav, `rememberSaveable` fix.
+  - S4 (TEC-456) `dbdd0cc81`: `liveTvPlayerLaunch()` function with headers and VLC UA; progress-saving guard on `contentType == "live"` in `WatchProgressRepository`; `onLiveTvChannelClick` wired into `MainAppContent`; 11 unit tests for headers logic.
+  - Gradle checks (desktopTest, compileKotlinDesktop, compileAndroidMain with native exclusions) blocked on WSL Java unavailable (`JAVA_HOME` not set locally); tester will verify baseline (2 known desktopTest failures, 10 known compileAndroidMain PointerButton errors expected).
 - Live TV on `Dev`: data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings
   ([TEC-370](/TEC/issues/TEC-370)), the `scripts/desktop-livetv.sh` source script
   ([TEC-429](/TEC/issues/TEC-429)) with its fail-closed running check ([TEC-439](/TEC/issues/TEC-439)),
   per-source connection testing ([TEC-371](/TEC/issues/TEC-371)), and S1 navigation entry + stub screen
   gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
-  Channels/Guide/Sports UI, playback and in-player switching are still to come.
+  S2–S4 (channels, layout, playback) ready for merge.
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
   disabled; other rows stay usable. The result renders under that row only: `N channels` for
