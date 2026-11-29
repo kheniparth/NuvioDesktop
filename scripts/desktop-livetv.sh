@@ -4,18 +4,26 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF' >&2
-Usage: NUVIO_DESKTOP_CONFIG_DIR=... scripts/desktop-livetv.sh [--dry-run]
+Usage: NUVIO_DESKTOP_CONFIG_DIR=... scripts/desktop-livetv.sh [--windows] [--dry-run]
 
 Writes M3U / Xtream proxy Live TV sources for NUVIO_PROFILE_ID (default 1).
-Refuses with exit 3 while the Nuvio desktop app is running. Never prints secrets.
+--windows forces %APPDATA%\Nuvio (Windows desktop store) even when auto-detect would
+pick another OS path. Refuses with exit 3 while the Nuvio desktop app is running.
+Never prints secrets. Missing stalker/enhanced .env exits 1 and writes nothing.
 EOF
   exit 2
 }
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 dry_run=0
-[[ $# -eq 0 ]] || [[ $# -eq 1 && "$1" == "--dry-run" ]] || usage
-[[ $# -eq 1 ]] && dry_run=1
+force_windows=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) dry_run=1 ;;
+    --windows) force_windows=1 ;;
+    *) usage ;;
+  esac
+done
 
 profile="${NUVIO_PROFILE_ID:-1}"
 [[ "$profile" =~ ^[1-9][0-9]*$ ]] || {
@@ -23,15 +31,33 @@ profile="${NUVIO_PROFILE_ID:-1}"
   exit 2
 }
 
+resolve_windows_config_dir() {
+  local appdata
+  if ! command -v cmd.exe >/dev/null 2>&1 && [[ ! -x /mnt/c/Windows/System32/cmd.exe ]]; then
+    echo "Cannot resolve Windows APPDATA: cmd.exe not available." >&2
+    exit 1
+  fi
+  local cmd_bin
+  cmd_bin="$(command -v cmd.exe 2>/dev/null || echo /mnt/c/Windows/System32/cmd.exe)"
+  appdata="$(wslpath "$("$cmd_bin" /c 'echo %APPDATA%' | tr -d '\r')" 2>/dev/null | sed 's:/*$::')"
+  if [[ -z "$appdata" ]]; then
+    echo "Cannot resolve Windows APPDATA." >&2
+    exit 1
+  fi
+  printf '%s/Nuvio' "$appdata"
+}
+
 resolve_config_dir() {
   if [[ -n "${NUVIO_DESKTOP_CONFIG_DIR:-}" ]]; then
     printf '%s' "$NUVIO_DESKTOP_CONFIG_DIR"
     return
   fi
+  if (( force_windows )); then
+    resolve_windows_config_dir
+    return
+  fi
   if grep -qi microsoft /proc/version 2>/dev/null; then
-    local appdata
-    appdata="$(wslpath "$(cmd.exe /c 'echo %APPDATA%' | tr -d '\r')" 2>/dev/null | sed 's:/*$::')"
-    printf '%s/Nuvio' "$appdata"
+    resolve_windows_config_dir
     return
   fi
   case "$(uname -s)" in
@@ -55,13 +81,16 @@ app_running() {
     pgrep -f "$NUVIO_DESKTOP_RUNNING_CHECK_PATTERN" >/dev/null 2>&1
     return
   fi
-  if grep -qi microsoft /proc/version 2>/dev/null; then
-    if ! command -v tasklist.exe >/dev/null 2>&1; then
+  if (( force_windows )) || grep -qi microsoft /proc/version 2>/dev/null; then
+    local tasklist_bin
+    tasklist_bin="$(command -v tasklist.exe 2>/dev/null || true)"
+    [[ -z "$tasklist_bin" && -x /mnt/c/Windows/System32/tasklist.exe ]] && tasklist_bin=/mnt/c/Windows/System32/tasklist.exe
+    if [[ -z "$tasklist_bin" ]]; then
       echo "Cannot check if app is running: tasklist.exe not available." >&2
       exit 3
     fi
     # Avoid grep -q: early close SIGPIPEs tasklist and pipefail yields 141 ("not running").
-    tasklist.exe 2>/dev/null | grep -i '^Nuvio\.exe' >/dev/null
+    "$tasklist_bin" 2>/dev/null | grep -i '^Nuvio\.exe' >/dev/null
     return
   fi
   if ! command -v pgrep >/dev/null 2>&1; then
