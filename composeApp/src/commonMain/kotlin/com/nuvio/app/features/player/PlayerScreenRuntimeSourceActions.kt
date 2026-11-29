@@ -685,9 +685,19 @@ internal fun PlayerScreenRuntime.saveDirectStreamForReuse(
 }
 
 internal fun PlayerScreenRuntime.switchToLiveChannel(channel: LiveTvChannel) {
-    scope.launch {
-        val playableChannel = runCatching { LiveTvRepository.prepareForPlayback(channel) }.getOrDefault(channel)
-        switchToPreparedLiveChannel(playableChannel)
+    liveSwitchJob?.cancel()
+    liveSwitchJob = scope.launch {
+        try {
+            val playableChannel = runCatching {
+                LiveTvRepository.prepareForPlayback(channel)
+            }.getOrDefault(channel)
+            switchToPreparedLiveChannel(playableChannel)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorMessage = e.message ?: "Failed to switch channel"
+            activeVideoId = channel.id
+        }
     }
 }
 
@@ -731,4 +741,23 @@ private fun PlayerScreenRuntime.switchToPreparedLiveChannel(channel: LiveTvChann
         videoHeight = 0,
     )
     errorMessage = null
+}
+
+internal fun PlayerScreenRuntime.zapLiveChannel(delta: Int) {
+    if (!isLiveTvPlayback) return
+    val currentGroup = activeStreamSubtitle.orEmpty()
+    val channelsInGroup = liveTvUiState.channels.filter { it.group == currentGroup }
+    if (channelsInGroup.isEmpty()) return
+
+    val currentIndex = channelsInGroup.indexOfFirst { it.id == activeVideoId }
+    val nextIndex = if (currentIndex < 0) {
+        0
+    } else {
+        ((currentIndex + delta) % channelsInGroup.size).let {
+            if (it < 0) it + channelsInGroup.size else it
+        }
+    }
+
+    val nextChannel = channelsInGroup.getOrNull(nextIndex) ?: return
+    switchToLiveChannel(nextChannel)
 }

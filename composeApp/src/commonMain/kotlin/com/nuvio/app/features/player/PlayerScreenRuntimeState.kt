@@ -282,6 +282,7 @@ internal class PlayerScreenRuntime(
     var nextEpisodePreloadJob by mutableStateOf<Job?>(null)
     var nextEpisodePreloadTriggered by mutableStateOf(false)
     var pendingP2pSwitch by mutableStateOf<PendingPlayerP2pSwitch?>(null)
+    var liveSwitchJob by mutableStateOf<Job?>(null)
     var credentialRefreshJob by mutableStateOf<Job?>(null)
     var credentialRefreshAttemptedSourceUrl by mutableStateOf<String?>(null)
     /** URL opened from the reuse-last-link cache; it is refreshed after a playback error even without a token. */

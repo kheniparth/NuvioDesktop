@@ -16,6 +16,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -156,6 +161,38 @@ internal fun PlayerScreenContent(args: PlayerScreenArgs) {
         modifier = args.modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (!runtime.isLiveTvPlayback) return@onPreviewKeyEvent false
+
+                when (event.key) {
+                    Key.DirectionUp, Key.PageUp -> {
+                        if (!runtime.showLiveChannelsPanel) {
+                            runtime.zapLiveChannel(-1)
+                            true
+                        } else false
+                    }
+                    Key.DirectionDown, Key.PageDown -> {
+                        if (!runtime.showLiveChannelsPanel) {
+                            runtime.zapLiveChannel(1)
+                            true
+                        } else false
+                    }
+                    Key.C, Key.DirectionLeft -> {
+                        if (!runtime.showLiveChannelsPanel) {
+                            runtime.showLiveChannelsPanel = true
+                            true
+                        } else false
+                    }
+                    Key.Escape -> {
+                        if (runtime.showLiveChannelsPanel) {
+                            runtime.showLiveChannelsPanel = false
+                            true
+                        } else false
+                    }
+                    else -> false
+                }
+            }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
