@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (S2–S4 merged). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (TEC-480 section shell + Guide on PR). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -79,6 +79,11 @@ Enhanced (copy files only) for Windows and macOS M1.
   (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)). M3U/Xtream/Stalker report a channel count, EPG
   reports `Connected`, and failures show the sanitized source error under that row. Testing never saves
   settings, and only the testing row's button is disabled.
+- 2026-11-29: [TEC-480](/TEC/issues/TEC-480) (TEC-14 S1) — Live TV section shell + Guide on
+  `paperclip/TEC-14-section-guide`: `LiveTvSection` tabs (Channels / Guide / Sports / On Demand), ported
+  `LiveTvEpgUi.kt` + `LiveTvGuide.kt` (category column 240dp left, one-line names, 30-min window start),
+  Sports/On Demand placeholders. Channels behaviour unchanged. AGENTS.md checks: desktop compile PASS;
+  desktopTest 2079 / 2 known baseline failures; Android compile only the 10 known `PointerButton` errors.
 
 ## Current state (2026-11-29)
 - `Dev` is `699cf610c` (PR #24 S2–S4 merged: channel filtering + categories, two-column layout + nav, desktop player playback + live progress guard).
@@ -87,6 +92,7 @@ Enhanced (copy files only) for Windows and macOS M1.
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
   - **S2–S4 merged ([PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24))**: channel filtering + category column (S2, TEC-454), two-column layout + keyboard/mouse nav (S3, TEC-455), desktop player playback with headers + VLC UA + live progress guard (S4, TEC-456).
+  - **TEC-14 S1 (Guide shell) pending test** on `paperclip/TEC-14-section-guide` ([TEC-480](/TEC/issues/TEC-480)): section tabs + EPG Guide grid + Sports/On Demand placeholders.
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
   disabled; other rows stay usable. The result renders under that row only: `N channels` for
@@ -151,7 +157,10 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24) are `MERGED`.
 
 ## Next steps
-1. Desktop Live TV UI: D5 Guide/Sports/On Demand screen, D6 in-player channel switching.
+1. [TEC-480](/TEC/issues/TEC-480) / [TEC-14](/TEC/issues/TEC-14) S1 — Live TV section tabs + Guide EPG grid on
+   `paperclip/TEC-14-section-guide` (ready to test). After merge: S2 Sports ([TEC-481](/TEC/issues/TEC-481))
+   and S3 On Demand ([TEC-482](/TEC/issues/TEC-482)).
+2. D6 in-player channel switching.
 3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
    and Parth checks Windows and macOS by hand.
 4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
