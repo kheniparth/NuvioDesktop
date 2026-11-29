@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (S2–S4 merged). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (TEC-14 split into S1–S4). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -74,6 +74,8 @@ Enhanced (copy files only) for Windows and macOS M1.
   Tester3 [TEC-457](/TEC/issues/TEC-457) verified all checks pass: `:composeApp:desktopTest` 2077 tests, 2 known failures only (prior regression fixed by developer);
   `:composeApp:compileKotlinDesktop` PASS; `:composeApp:compileAndroidMain` exactly 10 known `PointerButton` errors, nothing new.
   [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24) → `Dev` as merge commit `699cf610c`.
+- 2026-11-29: [TEC-14](/TEC/issues/TEC-14) — Architect design for Guide/Sports/On Demand; Senior Developer 3 created
+  [TEC-480](/TEC/issues/TEC-480)–[TEC-483](/TEC/issues/TEC-483) (S1–S4), assigned S1+S4 to SD3 / S2 to Dev1 / S3 to Dev2.
 - 2026-11-28: [TEC-371](/TEC/issues/TEC-371) — per-source **Test connection** on every Live TV settings
   source added in [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18), merged as `ab9533c5a`
   (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)). M3U/Xtream/Stalker report a channel count, EPG
@@ -83,6 +85,12 @@ Enhanced (copy files only) for Windows and macOS M1.
 ## Current state (2026-11-29)
 - `Dev` is `699cf610c` (PR #24 S2–S4 merged: channel filtering + categories, two-column layout + nav, desktop player playback + live progress guard).
   Built on PR #23 S1 nav + stub (`c7961052f`), PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
+- [TEC-14](/TEC/issues/TEC-14) (D5 Guide/Sports/On Demand): Architect design posted; Senior Developer 3 split into children and blocked the parent on them:
+  - [TEC-480](/TEC/issues/TEC-480) S1 section shell + Guide (SD3) — must land first
+  - [TEC-481](/TEC/issues/TEC-481) S2 Sports (Dev1) — blocked on S1
+  - [TEC-482](/TEC/issues/TEC-482) S3 On Demand (Dev2) — blocked on S1
+  - [TEC-483](/TEC/issues/TEC-483) S4 integration check (SD3) — blocked on S2+S3
+  - Desktop `httpGetTextWithHeaders` actual already exists (`AddonPlatform.desktop.kt`); not a Sports/VOD blocker.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
@@ -151,9 +159,9 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24) are `MERGED`.
 
 ## Next steps
-1. Desktop Live TV UI: D5 Guide/Sports/On Demand screen, D6 in-player channel switching.
-3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
-   and Parth checks Windows and macOS by hand.
+1. [TEC-480](/TEC/issues/TEC-480): implement Live TV section tabs + Guide (EPG) on `paperclip/TEC-14-section-guide`; then unblock S2/S3.
+2. After S1: Dev1 Sports ([TEC-481](/TEC/issues/TEC-481)), Dev2 On Demand ([TEC-482](/TEC/issues/TEC-482)) in parallel; then S4 integration ([TEC-483](/TEC/issues/TEC-483)).
+3. D6 in-player channel switching ([TEC-15](/TEC/issues/TEC-15)); Windows packaging (D7) and macOS arm64 CI (D8).
 4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
