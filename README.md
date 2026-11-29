@@ -55,11 +55,19 @@ Build a release package for the current host:
 
 For platform-specific packaging:
 
-Windows PowerShell:
+Windows (native or from WSL):
 
+PowerShell (native Windows):
 ```powershell
 .\gradlew.bat :composeApp:packageReleaseMsi --rerun-tasks
 ```
+
+WSL to Windows cross-compile (requires libmpv runtime and PowerShell):
+```bash
+bash scripts/windows-sync.sh && /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe \
+  -NoProfile -ExecutionPolicy Bypass -File 'C:\Users\<user>\src\nuvio-desktop-build\scripts\windows-package.ps1'
+```
+This builds `Nuvio.exe` via `:composeApp:createDistributable` and saves artifacts to `~/nuvio/apks/`.
 
 macOS:
 
