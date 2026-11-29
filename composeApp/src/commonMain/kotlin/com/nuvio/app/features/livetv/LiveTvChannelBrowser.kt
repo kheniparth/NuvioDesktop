@@ -17,6 +17,9 @@ fun liveTvCategories(
     recentLabel: String,
     uncategorizedLabel: String,
 ): List<LiveTvCategory> {
+    val recentSet = state.recentChannelIds.toSet()
+    val favoriteAndRecentIds = state.favoriteChannelIds + recentSet
+
     val categoryNames = state.channels
         .mapNotNull { channel -> channel.group?.trim()?.takeIf(String::isNotBlank) }
         .distinctBy { it.lowercase() }
@@ -25,6 +28,11 @@ fun liveTvCategories(
                 category.equals(favoritesLabel, ignoreCase = true) ||
                 category.equals(recentLabel, ignoreCase = true) ||
                 category.equals(uncategorizedLabel, ignoreCase = true)
+        }
+        .filter { category ->
+            state.channels
+                .filter { channel -> channel.group?.trim()?.equals(category, ignoreCase = true) == true }
+                .any { channel -> channel.id !in favoriteAndRecentIds }
         }
         .sortedBy { it.lowercase() }
 
