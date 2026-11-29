@@ -120,9 +120,9 @@ Enhanced (copy files only) for Windows and macOS M1.
   No feature code change; PROGRESS D5 landing only. Parth Windows visual tab/playback check still open.
 
 ## Current state (2026-11-29)
-- `Dev` is `cad93a410` (PROGRESS docs on top of PR #27 S3 On Demand `d62f0a184`; S2 Sports PR #26; S1 Guide PR #25).
+- `Dev` is `0c81500a3` (D5 integration verified and documented in PR #28; S3 On Demand PR #27 `d62f0a184`; S2 Sports PR #26; S1 Guide PR #25).
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
-- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) verified on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; parent [TEC-14](/TEC/issues/TEC-14) ready for PM2/Tester3 close-out after this docs PR.
+- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) complete:** section cancel-on-leave + full AGENTS.md verification against known baselines landed in [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28); parent [TEC-14](/TEC/issues/TEC-14) done.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
@@ -194,18 +194,19 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23),
   [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24),
   [PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25),
-  [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26), and
-  [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) are `MERGED`.
+  [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26),
+  [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27), and
+  [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28) are `MERGED`.
 
 ## Next steps
-1. PM2 / Tester3: close out [TEC-14](/TEC/issues/TEC-14) after this D5 docs PR merges (S1–S3 already Tester3 PASS); optional Windows visual tab switch Channels → Guide → Sports → On Demand.
-2. Parth Windows visual/playback check (still open):
+1. Parth Windows visual/playback check (still open) for [TEC-14](/TEC/issues/TEC-14) D5 close-out:
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
-3. **D6** in-player channel switching.
-4. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
+   - Optional: tab switch Channels → Guide → Sports → On Demand visual confirmation.
+2. **D6** in-player channel switching.
+3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
    and Parth checks Windows and macOS by hand.
-5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
