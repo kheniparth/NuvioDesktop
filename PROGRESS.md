@@ -130,7 +130,7 @@ Enhanced (copy files only) for Windows and macOS M1.
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
 - **D7 tested and merged ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows` (proxy M3U/Xtream only), `windows-sync.sh` + `windows-package.ps1`, and
   Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`. Batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS.
-- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) verified on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; parent [TEC-14](/TEC/issues/TEC-14) ready for PM2/Tester3 close-out after this docs PR.
+- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) complete on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; landed in [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28) as `0c81500a3`; parent [TEC-14](/TEC/issues/TEC-14) done.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
