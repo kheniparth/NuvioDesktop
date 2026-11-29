@@ -1,11 +1,12 @@
 package com.nuvio.app.features.livetv
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,13 +24,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -44,27 +45,49 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.nuvio
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import nuvio.composeapp.generated.resources.Res
+import nuvio.composeapp.generated.resources.live_tv_guide_empty_message
+import nuvio.composeapp.generated.resources.live_tv_guide_empty_title
+import nuvio.composeapp.generated.resources.live_tv_no_matching_channels_message
+import nuvio.composeapp.generated.resources.live_tv_no_matching_channels_title
+import nuvio.composeapp.generated.resources.live_tv_section_channels
+import nuvio.composeapp.generated.resources.live_tv_section_guide
+import nuvio.composeapp.generated.resources.live_tv_section_on_demand
+import nuvio.composeapp.generated.resources.live_tv_section_sports
+import nuvio.composeapp.generated.resources.live_tv_settings_epg_loading
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
+
+private enum class LiveTvSection(val label: StringResource) {
+    Channels(Res.string.live_tv_section_channels),
+    Guide(Res.string.live_tv_section_guide),
+    Sports(Res.string.live_tv_section_sports),
+    OnDemand(Res.string.live_tv_section_on_demand),
+}
 
 @Composable
 fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
@@ -73,9 +96,18 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
     }
 
     val uiState by LiveTvRepository.uiState.collectAsState()
+    var section by rememberSaveable { mutableStateOf(LiveTvSection.Channels) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedCategoryKey by rememberSaveable { mutableStateOf("all") }
     var selectedChannelId by rememberSaveable { mutableStateOf<String?>(null) }
+    var guideSheetChannelId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val epgNowMillis = rememberLiveTvEpgNowMillis()
+    val guideScrollState = rememberScrollState()
+    val guideDensity = LocalDensity.current
+    val guideWindowStart = remember(epgNowMillis / LIVE_TV_GUIDE_SLOT_MILLIS) {
+        liveTvGuideWindowStart(epgNowMillis)
+    }
 
     val categories = remember(uiState) {
         liveTvCategories(
@@ -96,9 +128,42 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
         )
     }
 
+    val guideChannels = remember(
+        selectedChannels,
+        uiState.epgPrograms,
+        guideWindowStart,
+        uiState.favoriteChannelIds,
+    ) {
+        selectedChannels
+            .filter { liveTvGuideHasPrograms(uiState.epgPrograms[it.id], guideWindowStart) }
+            .sortedByDescending { it.id in uiState.favoriteChannelIds }
+    }
+
     LaunchedEffect(selectedCategoryKey) {
         selectedChannelId = null
         searchQuery = ""
+    }
+
+    LaunchedEffect(section, guideWindowStart, guideChannels.isNotEmpty()) {
+        if (section != LiveTvSection.Guide || guideChannels.isEmpty()) return@LaunchedEffect
+        withTimeoutOrNull(3_000L) {
+            snapshotFlow { guideScrollState.maxValue }.first { it in 1 until Int.MAX_VALUE }
+        }
+        val minutesBeforeNow = ((epgNowMillis - guideWindowStart) / 60_000L - 15L).coerceAtLeast(0L)
+        val target = with(guideDensity) {
+            (LiveTvGuideDpPerMinute * minutesBeforeNow.toFloat()).roundToPx()
+        }
+        guideScrollState.scrollTo(target)
+    }
+
+    val playChannel: (LiveTvChannel) -> Unit = { channel ->
+        selectedChannelId = channel.id
+        LiveTvRepository.markChannelWatched(channel)
+        onChannelClick(channel)
+    }
+
+    val guideSheetChannel = remember(guideSheetChannelId, uiState.channels) {
+        guideSheetChannelId?.let { id -> uiState.channels.firstOrNull { it.id == id } }
     }
 
     when {
@@ -122,35 +187,255 @@ fun LiveTvScreen(onChannelClick: (LiveTvChannel) -> Unit) {
             }
         }
         else -> {
-            Row(modifier = Modifier.fillMaxSize()) {
-                CategoriesColumn(
-                    categories = categories,
-                    selectedCategory = selectedCategoryKey,
-                    onCategoryClick = { selectedCategoryKey = it.key },
+            Column(modifier = Modifier.fillMaxSize()) {
+                LiveTvSectionTabs(
+                    selected = section,
+                    onSelected = { selected ->
+                        if (selected != section) {
+                            searchQuery = ""
+                            section = selected
+                        }
+                    },
                     modifier = Modifier
-                        .width(240.dp)
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
                 )
 
-                ChannelsColumn(
-                    channels = selectedChannels,
-                    uiState = uiState,
-                    selectedChannelId = selectedChannelId,
-                    onChannelClick = { channel ->
-                        selectedChannelId = channel.id
-                        LiveTvRepository.markChannelWatched(channel)
-                        onChannelClick(channel)
-                    },
-                    onChannelSelect = { channel -> selectedChannelId = channel.id },
-                    onToggleFavorite = { LiveTvRepository.toggleFavoriteChannel(it.id) },
-                    searchQuery = searchQuery,
-                    onSearchChange = { searchQuery = it },
+                Row(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxWidth(),
+                ) {
+                    CategoriesColumn(
+                        categories = categories,
+                        selectedCategory = selectedCategoryKey,
+                        onCategoryClick = { selectedCategoryKey = it.key },
+                        modifier = Modifier
+                            .width(240.dp)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainer),
+                    )
+
+                    when (section) {
+                        LiveTvSection.Channels -> {
+                            ChannelsColumn(
+                                channels = selectedChannels,
+                                uiState = uiState,
+                                selectedChannelId = selectedChannelId,
+                                onChannelClick = playChannel,
+                                onChannelSelect = { channel -> selectedChannelId = channel.id },
+                                onToggleFavorite = { LiveTvRepository.toggleFavoriteChannel(it.id) },
+                                searchQuery = searchQuery,
+                                onSearchChange = { searchQuery = it },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                        LiveTvSection.Guide -> {
+                            GuideColumn(
+                                channels = guideChannels,
+                                uiState = uiState,
+                                selectedChannelsEmpty = selectedChannels.isEmpty(),
+                                scrollState = guideScrollState,
+                                windowStart = guideWindowStart,
+                                nowMillis = epgNowMillis,
+                                onChannelClick = playChannel,
+                                onProgramClick = { channel, program ->
+                                    if (program.isAiringAt(epgNowMillis)) {
+                                        playChannel(channel)
+                                    } else {
+                                        guideSheetChannelId = channel.id
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(end = 12.dp),
+                            )
+                        }
+                        LiveTvSection.Sports -> {
+                            SectionPlaceholder(
+                                title = stringResource(Res.string.live_tv_section_sports),
+                                message = "Sports scores land in a later update.",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                        LiveTvSection.OnDemand -> {
+                            SectionPlaceholder(
+                                title = stringResource(Res.string.live_tv_section_on_demand),
+                                message = "On Demand browsing lands in a later update.",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
+            }
+
+            guideSheetChannel?.let { channel ->
+                LiveTvEpgGuideSheet(
+                    channel = channel,
+                    programs = uiState.epgPrograms[channel.id].orEmpty(),
+                    nowMillis = epgNowMillis,
+                    onPlayClick = {
+                        guideSheetChannelId = null
+                        playChannel(channel)
+                    },
+                    onDismiss = { guideSheetChannelId = null },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LiveTvSectionTabs(
+    selected: LiveTvSection,
+    onSelected: (LiveTvSection) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = MaterialTheme.nuvio
+    Row(
+        modifier = modifier
+            .horizontalScroll(rememberScrollState())
+            .padding(top = 4.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LiveTvSection.entries.forEach { item ->
+            val isSelected = item == selected
+            Column(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onSelected(item) }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(item.label),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (isSelected) tokens.colors.textPrimary else tokens.colors.textMuted,
+                    maxLines = 1,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .width(24.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (isSelected) tokens.colors.accent else Color.Transparent),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideColumn(
+    channels: List<LiveTvChannel>,
+    uiState: LiveTvUiState,
+    selectedChannelsEmpty: Boolean,
+    scrollState: ScrollState,
+    windowStart: Long,
+    nowMillis: Long,
+    onChannelClick: (LiveTvChannel) -> Unit,
+    onProgramClick: (LiveTvChannel, LiveTvEpgProgram) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(top = 4.dp)) {
+        when {
+            channels.isNotEmpty() -> {
+                LiveTvGuideTimeRuler(
+                    scrollState = scrollState,
+                    windowStart = windowStart,
+                    nowMillis = nowMillis,
+                )
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                ) {
+                    liveTvGuideRows(
+                        channels = channels,
+                        epgPrograms = uiState.epgPrograms,
+                        scrollState = scrollState,
+                        windowStart = windowStart,
+                        nowMillis = nowMillis,
+                        onChannelClick = onChannelClick,
+                        onProgramClick = onProgramClick,
+                    )
+                }
+            }
+            uiState.isEpgLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(Res.string.live_tv_settings_epg_loading))
+                }
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = stringResource(
+                                if (selectedChannelsEmpty) {
+                                    Res.string.live_tv_no_matching_channels_title
+                                } else {
+                                    Res.string.live_tv_guide_empty_title
+                                },
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(
+                                if (selectedChannelsEmpty) {
+                                    Res.string.live_tv_no_matching_channels_message
+                                } else {
+                                    Res.string.live_tv_guide_empty_message
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionPlaceholder(
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.padding(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = title, style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
