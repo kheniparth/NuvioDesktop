@@ -85,14 +85,24 @@ Enhanced (copy files only) for Windows and macOS M1.
   Channels behaviour unchanged. Batch #14 ([TEC-485](/TEC/issues/TEC-485)) PASS: desktopTest 2079 / 2
   known baseline failures, compileKotlinDesktop PASS, compileAndroidMain 10 known `PointerButton` errors only.
   [PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25) merged into `Dev` as `649e7f7c7` by Tester3.
+- 2026-11-29: [TEC-481](/TEC/issues/TEC-481) (TEC-14 S2 Sports) — ESPN scoreboard port with 13 leagues
+  (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Champions League, Europa League, Liga 1 Indonesia,
+  NBA, NFL, NHL, MLB, UFC), team/broadcaster channel matching, and All/Live/league filtering. Ported from
+  Enhanced with TV timeout fixes (#70 `normalizeSportsName` / `matchSportsChannels`), ESPN one day at a time,
+  10 s request timeout. Left column shows leagues + Live/All filters; loads within 15 s when network is up.
+  Offline ESPN shows empty state with Retry, no background retry, no hang, CPU idles. Batch #15 ([TEC-489](/TEC/issues/TEC-489)) PASS:
+  desktopTest 2089 / 2 known baseline failures, 10 new `LiveTvSportsMatchTest` tests all pass, compileKotlinDesktop PASS,
+  compileAndroidMain 10 known `PointerButton` errors only. [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26)
+  merged into `Dev` as `b09fc468` by Tester3. Parth's Windows visual/playback check still open.
 
 ## Current state (2026-11-29)
-- `Dev` is `649e7f7c7` (PR #25 S1 merged: section tabs + EPG Guide + Sports/On Demand placeholders; built on PR #24 S2–S4: channel filtering + categories, two-column layout + nav, desktop player playback + live progress guard).
-  Built on PR #23 S1 nav + stub (`c7961052f`), PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
+- `Dev` is `b09fc468` (PR #26 S2 Sports merged: ESPN scoreboards + 13 leagues, All/Live/league filters, channel matching; built on PR #25 S1 merged: section tabs + EPG Guide + On Demand placeholder).
+  Built on PR #24 S2–S4: channel filtering + categories, two-column layout + nav, desktop player playback + live progress guard. Built on PR #23 S1 nav + stub (`c7961052f`), PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
-  - **TEC-14 S1 merged ([PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25))** as `649e7f7c7`: section tabs + EPG Guide grid + Sports/On Demand placeholders (batch #14 PASS).
+  - **TEC-14 S1 merged ([PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25))** as `649e7f7c7`: section tabs + EPG Guide grid + On Demand placeholder.
+  - **TEC-14 S2 merged ([PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26))** as `b09fc468`: ESPN sports scoreboards (13 leagues: PL/LaLiga/SerieA/Bundesliga/Ligue1/CL/EL/Liga1-Indo/NBA/NFL/NHL/MLB/UFC), All/Live/league category filters, team/broadcaster channel matching, Retry on failure (TEC-481).
   - **S2–S4 merged ([PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24))**: channel filtering + category column (S2, TEC-454), two-column layout + keyboard/mouse nav (S3, TEC-455), desktop player playback with headers + VLC UA + live progress guard (S4, TEC-456).
 - Test connection behaviour on `Dev`: every URL M3U playlist row, the Xtream and Stalker rows and every
   EPG row has a **Test connection** button. While a source is testing, its button shows `Testing…` and is
@@ -155,15 +165,17 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #17](https://github.com/kheniparth/NuvioDesktop/pull/17),
   [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18),
   [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23),
-  [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24), and
-  [PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25) are `MERGED`.
+  [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24),
+  [PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25), and
+  [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26) are `MERGED`.
 
 ## Next steps
-1. [TEC-481](/TEC/issues/TEC-481) ([TEC-14](/TEC/issues/TEC-14) S2) and [TEC-482](/TEC/issues/TEC-482) (S3) — Sports and On Demand pages (blocked on [TEC-480](/TEC/issues/TEC-480) merge, now unblocked).
-2. D6 in-player channel switching.
-3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
+1. [TEC-482](/TEC/issues/TEC-482) (S3 On Demand) — open PR → Tester3 batch; Parth Windows Xtream movie playback.
+2. Parth Windows visual/playback check: Sports tab scores load and a matching channel chip plays (open from TEC-481).
+3. D6 in-player channel switching.
+4. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
    and Parth checks Windows and macOS by hand.
-4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
