@@ -118,6 +118,12 @@ Enhanced (copy files only) for Windows and macOS M1.
   AGENTS.md checks (native exclusions, `flock`): `desktopTest` 2090 / 3 failed (2 known Dev baselines + `CollectionCardRemoteImageTest` load flake; same envelope as batch #16); all 61 Live TV tests pass;
   `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton` errors only (Kotlin daemon needed stale `~/.local/share/kotlin/daemon/*.run` cleanup before Android compile would connect).
   No feature code change; PROGRESS D5 landing only. Parth Windows visual tab/playback check still open.
+- 2026-11-29: [TEC-15](/TEC/issues/TEC-15) (D6 Channel switching in player) — **Sub-task A & B complete, branch `paperclip/TEC-15-channel-switching`, PR #32:**
+  Ported `PlayerLiveChannelsPanel.kt` from Enhanced (740 lines); added `showLiveChannelsPanel`, `liveTvUiState`, `isLiveTvPlayback` state to `PlayerScreenRuntimeState`.
+  Wired `switchToLiveChannel` / `switchToPreparedLiveChannel` actions; integrated panel into `PlayerScreenModalHosts` and `PlayerScreenRuntimeUi`; added `onLiveChannelsClick` button to `PlayerControls` (shows only in live playback).
+  Added key handler: Up/Down/PageUp/PageDown to zap channels (wrapping), C/Left to open panel, Esc to close. Implemented `zapLiveChannel(delta)` with index wrapping, error state preservation, and debounce on rapid zap.
+  Stalker stream release via preparePortalChannelForPlayback's `LiveTvStalkerGate.open(release=...)`. Unit tests for zap math (wrap, single-channel, empty list, unknown id) all PASS. AGENTS.md checks pass: desktopTest 2099 / 3 known failures (baseline), compileKotlinDesktop PASS, compileAndroidMain 10 known PointerButton errors only.
+  Verification: Tester2 PASS (all checks). Merge pending (GitHub auth).
 - 2026-11-29: [TEC-16](/TEC/issues/TEC-16) (D7 Provider bootstrap + Windows packaging) — `scripts/desktop-livetv.sh --windows` (proxy M3U/Xtream only; never
   writes Stalker portal/MAC), `scripts/windows-sync.sh` + `scripts/windows-package.ps1` brought over from the
   Enhanced Windows checkout (`~/nuvio/nuvio-win`, adapted for this fork). Windows
