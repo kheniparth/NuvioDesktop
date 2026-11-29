@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-28. Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-29 (Dev2 batch #12 fix). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -61,6 +61,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   elsewhere) when the probe command itself cannot run, instead of assuming Nuvio is closed and writing
   sources. The genuine running case still prints `Close Nuvio first (desktop app is running).`; the
   app-closed write path and `scripts/desktop_livetv.py` are unchanged.
+- 2026-11-29: [TEC-453](/TEC/issues/TEC-453) (S1 on branch `paperclip/TEC-13-livetv-channels`) — Live TV
+  tab enum + nav item gated on `showInNavigation`, stub `LiveTvScreen`, Home fallback when tab hidden.
+  Dev2 verified: `compileKotlinDesktop` PASS (`in-process` Kotlin on beast when daemon OOMs); `desktopTest`
+  2 baseline failures; `compileAndroidMain` 10 baseline `PointerButton` errors only. Compile fix:
+  `LiveTvScreen` imports + `Icons.Filled.Tv` (not `Icons.Default.LiveTv`). [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23) → `Dev`.
+- 2026-11-29: [TEC-453](/TEC/issues/TEC-453) batch #12 FAIL — missing Live TV in default `DesktopHoverSidebar`.
+  Dev2 fix `adcc38cf5`: `showLiveTv` sidebar item between Library and Settings; removed `.claude/settings.local.json`
+  from git + `.gitignore`; PR #23 body filled for `validate_pr_body`. Re-verified three AGENTS.md checks (same baselines).
 - 2026-11-28: [TEC-371](/TEC/issues/TEC-371) — per-source **Test connection** on every Live TV settings
   source added in [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18), merged as `ab9533c5a`
   (Tester3 PASS in batch [TEC-448](/TEC/issues/TEC-448)). M3U/Xtream/Stalker report a channel count, EPG
@@ -138,11 +146,12 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #18](https://github.com/kheniparth/NuvioDesktop/pull/18) are `MERGED`.
 
 ## Next steps
-1. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
+1. Open PR `paperclip/TEC-13-livetv-channels` → `Dev` for TEC-453 S1; Tester3 pass; then S2 channels on same branch (TEC-454).
+2. Desktop Live TV UI: Channels + nav + libmpv playback with headers (D4), Guide/Sports/On Demand (D5),
    in-player channel switching (D6).
-2. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
+3. Windows packaging (D7) and macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner,
    and Parth checks Windows and macOS by hand.
-3. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
