@@ -6,6 +6,8 @@ import com.nuvio.app.features.debrid.DirectDebridPlaybackResolver
 import com.nuvio.app.features.debrid.toastMessage
 import com.nuvio.app.features.details.MetaDetailsRepository
 import com.nuvio.app.features.details.MetaVideo
+import com.nuvio.app.features.livetv.LiveTvChannel
+import com.nuvio.app.features.livetv.LiveTvRepository
 import com.nuvio.app.features.downloads.DownloadItem
 import com.nuvio.app.features.downloads.DownloadSubtitles
 import com.nuvio.app.features.downloads.DownloadsRepository
@@ -97,6 +99,7 @@ internal fun PlayerScreenRuntime.openExternalSourceUrl(stream: StreamItem): Bool
     showSourcesPanel = false
     showEpisodesPanel = false
     showChaptersPanel = false
+    showLiveChannelsPanel = false
     controlsVisible = true
     PlayerStreamsRepository.pauseSearchForPlayback()
     return true
@@ -255,6 +258,7 @@ internal fun PlayerScreenRuntime.switchToP2pSourceStream(stream: StreamItem) {
     activeInitialPositionMs = currentPositionMs
     activeInitialProgressFraction = null
     showSourcesPanel = false
+    showLiveChannelsPanel = false
     controlsVisible = true
     PlayerStreamsRepository.pauseSearchForPlayback()
 }
@@ -560,6 +564,7 @@ internal fun PlayerScreenRuntime.openSourcesPanel() {
     showSourcesPanel = true
     showEpisodesPanel = false
     showChaptersPanel = false
+    showLiveChannelsPanel = false
     controlsVisible = false
 }
 
@@ -572,6 +577,7 @@ internal fun PlayerScreenRuntime.openEpisodesPanel() {
     showEpisodesPanel = true
     showSourcesPanel = false
     showChaptersPanel = false
+    showLiveChannelsPanel = false
     controlsVisible = false
 }
 
@@ -582,6 +588,7 @@ private fun PlayerScreenRuntime.resetEpisodePanelAndNextEpisodeState() {
     showSourcesPanel = false
     showEpisodesPanel = false
     showChaptersPanel = false
+    showLiveChannelsPanel = false
     episodeStreamsPanelState = EpisodeStreamsPanelState()
     cancelNextEpisodeAutoPlay()
     PlayerStreamsRepository.clearEpisodeStreams()
@@ -675,4 +682,82 @@ internal fun PlayerScreenRuntime.saveDirectStreamForReuse(
         addonLogo = stream.addonLogo,
         streamDescription = stream.streamSubtitle,
     )
+}
+
+internal fun PlayerScreenRuntime.switchToLiveChannel(channel: LiveTvChannel) {
+    liveSwitchJob?.cancel()
+    liveSwitchJob = scope.launch {
+        try {
+            val playableChannel = runCatching {
+                LiveTvRepository.prepareForPlayback(channel)
+            }.getOrDefault(channel)
+            switchToPreparedLiveChannel(playableChannel)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorMessage = e.message ?: "Failed to switch channel"
+            activeVideoId = channel.id
+        }
+    }
+}
+
+private fun PlayerScreenRuntime.switchToPreparedLiveChannel(channel: LiveTvChannel) {
+    LiveTvRepository.markChannelWatched(channel)
+
+    if (channel.streamUrl == activeSourceUrl) {
+        activeStreamTitle = channel.name
+        activeStreamSubtitle = channel.group
+        activeVideoId = channel.id
+        showLiveChannelsPanel = false
+        controlsVisible = true
+        return
+    }
+    // Live TV doesn't track watch progress
+    // if (shouldTrackWatchProgress) {
+    //     flushWatchProgress()
+    // }
+    stopActiveP2pStream()
+    activeSourceUrl = channel.streamUrl
+    activeSourceAudioUrl = null
+    activeSourceHeaders = sanitizePlaybackHeaders(channel.headers)
+    activeSourceResponseHeaders = emptyMap()
+    activeStreamTitle = channel.name
+    activeStreamSubtitle = channel.group
+    activeProviderName = "Live TV"
+    activeProviderAddonId = null
+    activeStreamType = channel.streamType
+    activeVideoId = channel.id
+    activeInitialPositionMs = 0L
+    activeInitialProgressFraction = null
+    initialSeekApplied = true
+    showSourcesPanel = false
+    showEpisodesPanel = false
+    showLiveChannelsPanel = false
+    controlsVisible = true
+    initialLoadCompleted = false
+    playbackSnapshot = playbackSnapshot.copy(
+        isLoading = true,
+        videoWidth = 0,
+        videoHeight = 0,
+    )
+    errorMessage = null
+}
+
+internal fun PlayerScreenRuntime.zapLiveChannel(delta: Int) {
+    if (!isLiveTvPlayback) return
+    val currentGroup = activeStreamSubtitle.orEmpty()
+    val channelsInGroup = liveTvUiState.channels.filter { it.group == currentGroup }
+    if (channelsInGroup.isEmpty()) return
+
+    val currentIndex = channelsInGroup.indexOfFirst { it.id == activeVideoId }
+    val nextIndex = if (currentIndex < 0) {
+        0
+    } else {
+        ((currentIndex + delta) % channelsInGroup.size).let {
+            if (it < 0) it + channelsInGroup.size else it
+        }
+    }
+
+    val nextChannel = channelsInGroup.getOrNull(nextIndex) ?: return
+    switchToLiveChannel(nextChannel)
 }
