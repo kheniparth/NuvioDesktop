@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-11-29 (TEC-483 D5 Guide/Sports/On Demand integration check). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-11-30 (TEC-17 macOS arm64 CI workflow). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -124,9 +124,16 @@ Enhanced (copy files only) for Windows and macOS M1.
   `:composeApp:createDistributable` PASS → `~/nuvio/apks/nuvio-desktop-windows-20261129/` (+ `.tar.gz`).
   AGENTS.md checks: `desktopTest` 2090 / 2 known baseline failures; `compileKotlinDesktop` PASS. MSI skipped
   (WiX not installed on beast). Tester3 batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS; [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) merged into `Dev` as `b55b2e0d2`.
+- 2026-11-30: [TEC-17](/TEC/issues/TEC-17) (D8 macOS Apple Silicon CI) — added `.github/workflows/macos-arm64-build.yml`
+  (`macos-14`, `workflow_dispatch` + tag push) for an unsigned arm64 DMG via `:composeApp:packageReleaseDmg
+  -Pnuvio.macos.arch=arm64`, LFS pull of `native/macos/runtime/arm64/**`, libmpv bundle check, and
+  `docs/macos-unsigned-dmg.md` (Gatekeeper/quarantine). Does not edit `desktop-release.yml`. No local Gradle
+  on beast (CI-only). Branch `paperclip/TEC-17-macos-arm64-build`.
 
-## Current state (2026-11-29)
-- `Dev` is `b55b2e0d2` ([PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) D7 Windows packaging merge; prior: PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
+## Current state (2026-11-30)
+- `Dev` tip at branch start: `eac92285f` (includes TEC-16 docs follow-up). TEC-17 work is on
+  `paperclip/TEC-17-macos-arm64-build` awaiting PR / tester.
+- Prior: `b55b2e0d2` ([PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) D7 Windows packaging merge; PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
 - **D7 tested and merged ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows` (proxy M3U/Xtream only), `windows-sync.sh` + `windows-package.ps1`, and
   Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`. Batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS.
@@ -213,7 +220,7 @@ Enhanced (copy files only) for Windows and macOS M1.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
    - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 `Nuvio.exe` from `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
 2. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
-3. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
+3. **D8** [TEC-17](/TEC/issues/TEC-17): merge `macos-arm64-build` workflow; run from Actions UI (or `gh workflow run macos-arm64-build.yml --ref Dev`); Parth installs unsigned DMG on M1 per `docs/macos-unsigned-dmg.md`.
 4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
