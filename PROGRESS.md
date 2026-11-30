@@ -118,20 +118,19 @@ Enhanced (copy files only) for Windows and macOS M1.
   AGENTS.md checks (native exclusions, `flock`): `desktopTest` 2090 / 3 failed (2 known Dev baselines + `CollectionCardRemoteImageTest` load flake; same envelope as batch #16); all 61 Live TV tests pass;
   `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton` errors only (Kotlin daemon needed stale `~/.local/share/kotlin/daemon/*.run` cleanup before Android compile would connect).
   No feature code change; PROGRESS D5 landing only. Parth Windows visual tab/playback check still open.
-- 2026-11-29: [TEC-16](/TEC/issues/TEC-16) (D7 Provider bootstrap + Windows packaging) — on branch
-  `paperclip/TEC-16-windows-packaging`: `scripts/desktop-livetv.sh --windows` (proxy M3U/Xtream only; never
+- 2026-11-29: [TEC-16](/TEC/issues/TEC-16) (D7 Provider bootstrap + Windows packaging) — `scripts/desktop-livetv.sh --windows` (proxy M3U/Xtream only; never
   writes Stalker portal/MAC), `scripts/windows-sync.sh` + `scripts/windows-package.ps1` brought over from the
   Enhanced Windows checkout (`~/nuvio/nuvio-win`, adapted for this fork). Windows
   `:composeApp:createDistributable` PASS → `~/nuvio/apks/nuvio-desktop-windows-20261129/` (+ `.tar.gz`).
   AGENTS.md checks: `desktopTest` 2090 / 2 known baseline failures; `compileKotlinDesktop` PASS. MSI skipped
-  (WiX not installed on beast).
+  (WiX not installed on beast). Tester3 batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS; [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) merged into `Dev` as `b55b2e0d2`.
 
 ## Current state (2026-11-29)
-- `Dev` is `0c81500a3` (PROGRESS docs on top of PR #27 S3 On Demand; S2 Sports PR #26; S1 Guide PR #25).
+- `Dev` is `b55b2e0d2` ([PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) D7 Windows packaging merge; prior: PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
-- **D7 ready for test ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows`, sync/package scripts, and
-  Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
-- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) verified on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; parent [TEC-14](/TEC/issues/TEC-14) ready for PM2/Tester3 close-out after this docs PR.
+- **D7 tested and merged ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows` (proxy M3U/Xtream only), `windows-sync.sh` + `windows-package.ps1`, and
+  Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`. Batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS.
+- **D5 Guide/Sports/On Demand integration ([TEC-483](/TEC/issues/TEC-483)) complete on `Dev`:** section cancel-on-leave + AGENTS.md baselines OK; landed in [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28) as `0c81500a3`; parent [TEC-14](/TEC/issues/TEC-14) done.
 - Live TV on `Dev`: 
   - Data layer ([TEC-11](/TEC/issues/TEC-11)), settings page with TEC-369 strings ([TEC-370](/TEC/issues/TEC-370)), `scripts/desktop-livetv.sh` source script ([TEC-429](/TEC/issues/TEC-429)) with fail-closed running check ([TEC-439](/TEC/issues/TEC-439)), per-source connection testing ([TEC-371](/TEC/issues/TEC-371)).
   - S1 navigation entry + stub screen gated on source configuration ([TEC-453](/TEC/issues/TEC-453)).
@@ -203,19 +202,19 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #23](https://github.com/kheniparth/NuvioDesktop/pull/23),
   [PR #24](https://github.com/kheniparth/NuvioDesktop/pull/24),
   [PR #25](https://github.com/kheniparth/NuvioDesktop/pull/25),
-  [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26), and
-  [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27) are `MERGED`.
+  [PR #26](https://github.com/kheniparth/NuvioDesktop/pull/26),
+  [PR #27](https://github.com/kheniparth/NuvioDesktop/pull/27),
+  [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28), and
+  [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) are `MERGED`.
 
 ## Next steps
-1. PM2 / Tester3: packaging test batch for [TEC-16](/TEC/issues/TEC-16) (bootstrap `--windows` + Windows
-   distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`).
-2. Parth Windows visual/playback check (still open):
+1. Parth Windows visual/playback check (still open):
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
-   - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 package.
-3. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
-4. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
-5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+   - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 `Nuvio.exe` from `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
+2. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
+3. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
+4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
