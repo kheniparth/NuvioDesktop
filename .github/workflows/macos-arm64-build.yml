@@ -1,0 +1,198 @@
+name: macOS arm64 DMG
+
+# Unsigned Apple Silicon DMG for M1 installs (TEC-17 / #9).
+# Does not edit desktop-release.yml; no signing or notarization.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-arm64-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos_arm64:
+    name: macOS arm64 unsigned DMG
+    runs-on: macos-14
+    env:
+      LOCAL_PROPERTIES_BASE64: ${{ secrets.NUVIO_DESKTOP_LOCAL_PROPERTIES_BASE64 }}
+      MACOS_ARCH: arm64
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Fail if runner is not Apple Silicon
+        run: |
+          set -euo pipefail
+          host_arch="$(uname -m)"
+          if [[ "${host_arch}" != "arm64" ]]; then
+            echo "Expected an arm64 runner; got ${host_arch}. Refusing to build (would risk an Intel DMG)." >&2
+            exit 1
+          fi
+
+      - name: Fetch macOS arm64 libmpv runtime (Git LFS)
+        run: |
+          set -euo pipefail
+          git lfs pull --include="composeApp/src/desktopMain/native/macos/runtime/${MACOS_ARCH}/**" --exclude=""
+          runtime_dylib="composeApp/src/desktopMain/native/macos/runtime/${MACOS_ARCH}/libmpv.2.dylib"
+          if [[ ! -f "${runtime_dylib}" ]]; then
+            echo "Missing bundled macOS arm64 libmpv: ${runtime_dylib}" >&2
+            exit 1
+          fi
+          runtime_size="$(wc -c < "${runtime_dylib}" | tr -d ' ')"
+          if (( runtime_size < 1000000 )); then
+            echo "libmpv.2.dylib looks like a Git LFS pointer (${runtime_size} bytes), not a real dylib." >&2
+            exit 1
+          fi
+          echo "Bundled libmpv.2.dylib size: ${runtime_size} bytes"
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Read desktop version
+        id: version
+        run: |
+          set -euo pipefail
+          version="$(
+            awk -F= '/^VERSION_NAME=/ { print $2; exit }' \
+              composeApp/Configuration/DesktopVersion.properties
+          )"
+          if [[ -z "${version}" ]]; then
+            echo "VERSION_NAME missing from DesktopVersion.properties" >&2
+            exit 1
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "Desktop version: ${version}"
+
+      - name: Write local.properties
+        run: |
+          set -euo pipefail
+          if [[ -z "${LOCAL_PROPERTIES_BASE64}" ]]; then
+            echo "Missing required secret: NUVIO_DESKTOP_LOCAL_PROPERTIES_BASE64" >&2
+            exit 1
+          fi
+
+          printf '%s' "${LOCAL_PROPERTIES_BASE64}" | base64 --decode > local.properties
+          sed -i '' -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_(STORE_FILE|STORE_PASSWORD|KEY_ALIAS|KEY_PASSWORD)|NUVIO_MACOS_(SIGNING_IDENTITY|NOTARY_APPLE_ID|NOTARY_TEAM_ID|NOTARY_PASSWORD|NOTARY_KEYCHAIN_PROFILE|NOTARY_KEYCHAIN_PATH))[[:space:]]*=/d' local.properties
+
+          required_properties=(
+            NUVIO_SUPABASE_URL
+            NUVIO_SUPABASE_ANON_KEY
+            TRAKT_CLIENT_ID
+            TRAKT_CLIENT_SECRET
+            MDBLIST_CLIENT_ID
+          )
+          for property_name in "${required_properties[@]}"; do
+            if ! grep -Eq "^${property_name}=.+" local.properties; then
+              echo "Missing required desktop property: ${property_name}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Build unsigned arm64 DMG
+        env:
+          NUVIO_MACOS_NOTARY_KEYCHAIN_PROFILE: ""
+          NUVIO_MACOS_SIGNING_IDENTITY: ""
+        run: |
+          set -euo pipefail
+          ./gradlew \
+            :composeApp:packageReleaseDmg \
+            "-Pnuvio.macos.arch=${MACOS_ARCH}" \
+            -Pcompose.desktop.packaging.checkJdkVendor=false \
+            --no-configuration-cache \
+            --no-daemon \
+            --stacktrace
+
+      - name: Verify unsigned DMG and bundled libmpv
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          dmg_path="composeApp/build/compose/release-dmgs/Nuvio-macOS-${MACOS_ARCH}-${RELEASE_VERSION}.dmg"
+          if [[ ! -f "${dmg_path}" ]]; then
+            echo "Expected DMG was not produced: ${dmg_path}" >&2
+            find composeApp/build/compose -maxdepth 4 -type f 2>/dev/null | head -n 100 >&2 || true
+            exit 1
+          fi
+
+          dmg_size="$(wc -c < "${dmg_path}" | tr -d ' ')"
+          if (( dmg_size < 1000000 )); then
+            echo "DMG is too small to be a real package (${dmg_size} bytes): ${dmg_path}" >&2
+            exit 1
+          fi
+
+          if codesign --display "${dmg_path}" >/dev/null 2>&1; then
+            echo "Expected unsigned DMG, but a code signature was found: ${dmg_path}" >&2
+            exit 1
+          fi
+
+          mount_point="$(mktemp -d "${RUNNER_TEMP}/nuvio-dmg.XXXXXX")"
+          cleanup() {
+            hdiutil detach "${mount_point}" -quiet -force >/dev/null 2>&1 || true
+            rmdir "${mount_point}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          hdiutil attach "${dmg_path}" -readonly -nobrowse -mountpoint "${mount_point}"
+
+          app_path="$(find "${mount_point}" -maxdepth 2 -name '*.app' -type d | head -n 1 || true)"
+          if [[ -z "${app_path}" ]]; then
+            echo "No .app bundle found inside the DMG." >&2
+            ls -la "${mount_point}" >&2 || true
+            exit 1
+          fi
+
+          libmpv_path="$(
+            find "${app_path}" -type f \( -name 'libmpv.2.dylib' -o -name 'libmpv.dylib' \) | head -n 1 || true
+          )"
+          if [[ -z "${libmpv_path}" ]]; then
+            echo "App bundle is missing the macOS arm64 libmpv runtime (libmpv.2.dylib)." >&2
+            echo "Stop: do not change native player library versions; report on the issue." >&2
+            find "${app_path}" -iname '*mpv*' 2>/dev/null | head -n 50 >&2 || true
+            exit 1
+          fi
+
+          libmpv_size="$(wc -c < "${libmpv_path}" | tr -d ' ')"
+          if (( libmpv_size < 1000000 )); then
+            echo "Bundled libmpv is too small (${libmpv_size} bytes): ${libmpv_path}" >&2
+            exit 1
+          fi
+
+          libmpv_archs="$(lipo -archs "${libmpv_path}" 2>/dev/null || true)"
+          if [[ -n "${libmpv_archs}" && "${libmpv_archs}" != *arm64* ]]; then
+            echo "Bundled libmpv is not arm64 (lipo: ${libmpv_archs}): ${libmpv_path}" >&2
+            exit 1
+          fi
+
+          {
+            echo "## macOS arm64 unsigned DMG"
+            echo
+            echo "- Version: \`${RELEASE_VERSION}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- DMG: \`$(basename "${dmg_path}")\` (${dmg_size} bytes)"
+            echo "- libmpv: \`${libmpv_path#"${app_path}/"}\` (${libmpv_size} bytes${libmpv_archs:+, archs: ${libmpv_archs}})"
+            echo "- Signature: unsigned (expected)"
+            echo
+            echo "Install notes: see \`docs/macos-unsigned-dmg.md\`."
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuvio-desktop-${{ steps.version.outputs.version }}-macos-arm64-${{ github.sha }}
+          path: composeApp/build/compose/release-dmgs/Nuvio-macOS-arm64-${{ steps.version.outputs.version }}.dmg
+          if-no-files-found: error
+          retention-days: 14
