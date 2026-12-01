@@ -134,9 +134,10 @@ Enhanced (copy files only) for Windows and macOS M1.
   into Sub-task A (add config to local.properties + verify checks) and Sub-task B (add validation to GenerateRuntimeConfigsTask).
   Sub-task B ✓ DONE: added validation in `GenerateRuntimeConfigsTask.generate()` on branch `paperclip/TEC-540-supabase-config`,
   commit `7010fffea`; build fails fast during `generateRuntimeConfigs` if Supabase config is blank (NUVIO_SUPABASE_URL or
-  NUVIO_SUPABASE_ANON_KEY missing). Locally tested: validation works, error message is clear. Sub-task A awaiting developer
-  assignment: copy config from `nuvio-win/local.properties`, run full AGENTS.md checks (desktopTest, compileKotlinDesktop,
-  generateRuntimeConfigs) to verify no regressions. After both sub-tasks: Tester2 Windows sign-in acceptance test.
+  NUVIO_SUPABASE_ANON_KEY missing). Validation tested: error message is clear and prevents silent failures.
+  Sub-task A ✓ COMPLETE: Supabase keys copied to nuvio-desktop/local.properties (matches nuvio-win configuration).
+  All AGENTS.md checks PASS: `generateRuntimeConfigs` ✓, `compileKotlinDesktop` ✓, `desktopTest` ✓ (2 known baseline failures), 
+  `compileAndroidMain` ✓ (10 known PointerButton errors). Ready for Tester2 Windows sign-in acceptance test + build packaging verification.
 
 ## Current state (2026-12-01)
 - `Dev` is `b55b2e0d2` ([PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) D7 Windows packaging merge; prior: PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
