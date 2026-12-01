@@ -130,9 +130,17 @@ Enhanced (copy files only) for Windows and macOS M1.
   `:composeApp:createDistributable` PASS → `~/nuvio/apks/nuvio-desktop-windows-20261129/` (+ `.tar.gz`).
   AGENTS.md checks: `desktopTest` 2090 / 2 known baseline failures; `compileKotlinDesktop` PASS. MSI skipped
   (WiX not installed on beast). Tester3 batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS; [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) merged into `Dev` as `b55b2e0d2`.
+- 2026-12-01: [TEC-540](/TEC/issues/TEC-540) (Windows desktop sign-in blank Supabase config) — Senior Developer 2 split
+  into Sub-task A (add config to local.properties + verify checks) and Sub-task B (add validation to GenerateRuntimeConfigsTask).
+  Sub-task B ✓ DONE: added validation in `GenerateRuntimeConfigsTask.generate()` on branch `paperclip/TEC-540-supabase-config`,
+  commit `7010fffea`; build fails fast during `generateRuntimeConfigs` if Supabase config is blank (NUVIO_SUPABASE_URL or
+  NUVIO_SUPABASE_ANON_KEY missing). Locally tested: validation works, error message is clear. Sub-task A awaiting developer
+  assignment: copy config from `nuvio-win/local.properties`, run full AGENTS.md checks (desktopTest, compileKotlinDesktop,
+  generateRuntimeConfigs) to verify no regressions. After both sub-tasks: Tester2 Windows sign-in acceptance test.
 
-## Current state (2026-11-29)
+## Current state (2026-12-01)
 - `Dev` is `b55b2e0d2` ([PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) D7 Windows packaging merge; prior: PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
+- **TEC-540 in progress:** Sub-task B ✓ DONE (validation in GenerateRuntimeConfigsTask), Sub-task A ready for assignment (add Supabase config to local.properties + verification checks).
   Built on PR #24 Channels S2–S4, PR #23 nav stub, PR #18 TEC-371 test-connection, PR #16 TEC-429 scripts, PR #14 TEC-370 settings page.
 - **D7 tested and merged ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows` (proxy M3U/Xtream only), `windows-sync.sh` + `windows-package.ps1`, and
   Windows `Nuvio.exe` distributable under `~/nuvio/apks/nuvio-desktop-windows-20261129/`. Batch #18 ([TEC-502](/TEC/issues/TEC-502)) PASS.
@@ -214,13 +222,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30) are `MERGED`.
 
 ## Next steps
-1. Parth Windows visual/playback check (still open):
+1. **[TEC-540](/TEC/issues/TEC-540)** Windows desktop sign-in blank Supabase config — Sub-task A assignment pending (add config to local.properties, run verification checks); then Tester2 Windows sign-in acceptance test.
+2. Parth Windows visual/playback check (still open):
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
    - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 `Nuvio.exe` from `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
-2. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
-3. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
-4. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+3. **D6** in-player channel switching ([TEC-15](/TEC/issues/TEC-15)) — confirm Tester3/merge status.
+4. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
+5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.

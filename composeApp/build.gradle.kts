@@ -68,6 +68,15 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
+        val supabaseUrlValue = supabaseUrl.get()
+        val supabaseAnonKeyValue = supabaseAnonKey.get()
+
+        if (supabaseUrlValue.isBlank() || supabaseAnonKeyValue.isBlank()) {
+            throw IllegalStateException(
+                "Supabase config incomplete: NUVIO_SUPABASE_URL and NUVIO_SUPABASE_ANON_KEY must be set in local.properties or environment"
+            )
+        }
+
         val props = Properties()
         localPropertiesFile.asFile.orNull?.takeIf { it.exists() }?.inputStream()?.use { props.load(it) }
 
