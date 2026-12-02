@@ -1486,6 +1486,7 @@ internal fun MainAppContent(
                             AppScreenTab.Home -> "home"
                             AppScreenTab.Search -> "search"
                             AppScreenTab.Library -> "library"
+                            AppScreenTab.LiveTv -> "live_tv"
                             AppScreenTab.Settings -> "settings"
                         }
                         // The navigation rail can be a sidebar or the floating top bar depending on
