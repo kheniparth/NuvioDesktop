@@ -40,6 +40,7 @@ scripts/*
 !scripts/desktop_livetv.py
 !scripts/windows-sync.sh
 !scripts/windows-package.ps1
+!scripts/release-local.sh
 iosApp/Configuration/DeviceSigning.local.json
 
 # Local MPVKit iOS build environment (sparse APFS image, see MPVKit docs)
