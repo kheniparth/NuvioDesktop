@@ -60,3 +60,32 @@ every Policy check box. Keep the handoff block in the body as well.
 - Live TV uses the stalker project's M3U/Xtream proxy only.
 - Set the sources with `scripts/desktop-livetv.sh` while Nuvio is closed (reads `/mnt/d/stalker/.env`; see PROGRESS.md).
 - Never make a direct Stalker portal connection (portal URL + MAC/token, `new.gprod.co`) in code, scripts, tests or device setup. If a task seems to need one, stop and raise it on the issue instead.
+
+## Windows pre-release (`scripts/release-local.sh`)
+
+Publish **pre-releases only** (no code signing). Run on beast in WSL from `~/nuvio/nuvio-desktop` after a tester has passed the Windows distributable.
+
+**When to run:** After Tester2 (or delegated tester) passes the batch that produced `~/nuvio/apks/nuvio-desktop-windows-YYYYMMDD/`, and `Dev` is clean and synced with `origin/Dev`.
+
+**Tester gate (required):** The dist folder must contain `.tester-pass` (tester creates this on pass), or set `NUVIO_WINDOWS_TEST_PASSED=1` only when repeating a publish of an already-passed build. The script calls `scripts/release-gate-check.sh`; it runs for both real releases and `--dry-run`.
+
+**Prerequisites:**
+
+- `gh` authenticated for `kheniparth/NuvioDesktop` (`GH_TOKEN` or `gh auth login`; never commit tokens).
+- Distributable with `Nuvio.exe`, `app/`, and `runtime/` (from `:composeApp:createDistributable` packaging — see PROGRESS.md).
+- Optional: `NUVIO_DESKTOP_APKS_DIR` if apks live outside `~/nuvio/apks`.
+
+**Examples:**
+
+```bash
+# Dry-run (still enforces tester gate)
+bash scripts/release-local.sh --dry-run
+
+# Explicit dist folder
+bash scripts/release-local.sh --dry-run --dist-dir ~/nuvio/apks/nuvio-desktop-windows-20261202
+
+# Release gate unit test (no Gradle)
+bash .factory/build.sh test
+```
+
+**Release notes:** `scripts/release-notes-preamble.md` (SmartScreen / unsigned publisher notice and pre-release lifecycle). GitHub uploads use `--prerelease` only.

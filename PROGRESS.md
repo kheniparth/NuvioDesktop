@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-12-02 (TEC-571 upstream/Dev sync ready to test). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-12-03 ([TEC-616](/TEC/issues/TEC-616) rebase on post–[TEC-571](/TEC/issues/TEC-571) `Dev`; [PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37) Windows pre-release tester gate + docs). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -17,6 +17,7 @@ Enhanced (copy files only) for Windows and macOS M1.
 | Desktop pieces already written | Enhanced `windows-desktop` | commit `7a790e185` | read via `git show` |
 
 ## Past work
+- 2026-12-02: [TEC-616](/TEC/issues/TEC-616) — tester gate (`scripts/release-gate-check.sh`, `.tester-pass` marker), release docs in `AGENTS.md`, `.factory/build.sh test`, `scripts/release-notes-preamble.md`; extends `scripts/release-local.sh` on `paperclip/TEC-616-release-gate`.
 - 2026-11-17: Forked from NuvioMedia/NuvioDesktop; remotes `origin` + `upstream` configured.
 - 2026-11-20: [TEC-10](/TEC/issues/TEC-10) — AGENTS.md, PROGRESS.md, `scripts/upstream-sync.sh`, first
   upstream merge on `sync/upstream-20261120`, Gradle checks recorded (see Current state).
@@ -143,9 +144,10 @@ Enhanced (copy files only) for Windows and macOS M1.
   `MainTabsDestination`, `PlayerScreenRuntimeState`, Integrations/Settings, plus a LiveTv
   exhaustiveness fix in `MainAppContent`. AGENTS.md checks match known baselines; PR opened for Tester2.
 
-## Current state (2026-12-02)
-- **TEC-571 upstream sync ready to test** on `paperclip/TEC-571-desktop-upstream-sync`: merged `upstream/Dev` (~296 commits; post-merge branch is 0 behind upstream/Dev, 87 ahead of `origin/Dev` for fork-only history). Conflicts resolved keeping Live TV nav/settings and Windows/Supabase packaging; also kept upstream Usenet settings. AGENTS.md checks on the sync head: `desktopTest` 2242 / 2 known baseline failures (`NativePlayerControllerTeardownTest`, `SettingsNavigationTest`); `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton`/`onPointerEvent` errors only.
-- `Dev` is still at the TEC-540 docs tip until the sync PR merges ([PR #34](https://github.com/kheniparth/NuvioDesktop/pull/34) Supabase sign-in config; prior: PR #32 D6 channel switching, PR #30 D7 Windows packaging, PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide).
+## Current state (2026-12-03)
+- **TEC-616 ready to test** on `paperclip/TEC-616-release-gate` ([PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37)): Windows pre-release tester gate (`.tester-pass`), `scripts/release-local.sh`, AGENTS.md docs, `.factory/build.sh test`. Rebased on post–TEC-571 `Dev`.
+- **TEC-571 ✓ merged** ([PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36)): `upstream/Dev` sync on `Dev`; Live TV nav/settings and Windows/Supabase packaging kept; upstream Usenet settings kept. AGENTS.md checks at merge: `desktopTest` 2242 / 2 known baseline failures (`NativePlayerControllerTeardownTest`, `SettingsNavigationTest`); `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton`/`onPointerEvent` errors only.
+- `Dev` includes TEC-571 upstream sync ([PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36)); prior: [PR #34](https://github.com/kheniparth/NuvioDesktop/pull/34) Supabase sign-in, PR #32 D6 channel switching, PR #30 D7 Windows packaging, PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide.
 - **TEC-540 ✓ DONE and merged:** Supabase config added to Windows build (nuvio-desktop/local.properties); validation in GenerateRuntimeConfigsTask prevents silent blank-config failures at sign-in runtime.
   Sub-tasks A & B complete; all AGENTS.md checks pass (desktopTest 2 baseline failures, compileKotlinDesktop PASS, compileAndroidMain 10 known PointerButton errors only). Built on PR #32 D6 channel switching, PR #30 D7 Windows packaging.
 - **D7 tested and merged ([TEC-16](/TEC/issues/TEC-16)):** bootstrap `--windows` (proxy M3U/Xtream only), `windows-sync.sh` + `windows-package.ps1`, and
@@ -227,11 +229,12 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #28](https://github.com/kheniparth/NuvioDesktop/pull/28),
   [PR #30](https://github.com/kheniparth/NuvioDesktop/pull/30),
   [PR #32](https://github.com/kheniparth/NuvioDesktop/pull/32), and
-  [PR #34](https://github.com/kheniparth/NuvioDesktop/pull/34) are `MERGED`.
+  [PR #34](https://github.com/kheniparth/NuvioDesktop/pull/34), and
+  [PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36) are `MERGED`.
 
 ## Next steps
-1. Tester2 acceptance on [TEC-571](/TEC/issues/TEC-571) sync PR: sign-in, Live TV import, D-pad channel switching; merge to `Dev` on pass.
-2. After TEC-571 merges: Windows pre-release ([TEC-539](/TEC/issues/TEC-539)) — do not publish before the sync lands.
+1. Tester2 acceptance on [TEC-616](/TEC/issues/TEC-616) ([PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37)): `bash .factory/build.sh test`, gate without `.tester-pass`, `release-local.sh --dry-run` pre-release; merge to `Dev` on pass.
+2. [TEC-539](/TEC/issues/TEC-539) subtask 4: first Windows GitHub pre-release after TEC-616 merges (tester `.tester-pass` in apks dist folder).
 3. Parth Windows visual/playback check (still open):
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
    - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
