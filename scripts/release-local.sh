@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
 # Publish a Windows pre-release build from Dev branch.
-# Requires: git on Dev, clean tree, HEAD == origin/Dev, Windows build in apks/
-# Usage: release-local.sh [--dry-run]
+# Requires: git on Dev, clean tree, HEAD == origin/Dev, tester-passed Windows dist in apks/
+# Usage: release-local.sh [--dry-run] [--dist-dir PATH]
 
 set -euo pipefail
 
 dry_run=false
-if [[ "${1:-}" == "--dry-run" ]]; then
-    dry_run=true
-fi
+dist_dir_override=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dry-run) dry_run=true; shift ;;
+        --dist-dir)
+            dist_dir_override=${2:?--dist-dir requires a path}
+            shift 2
+            ;;
+        *)
+            echo "Usage: release-local.sh [--dry-run] [--dist-dir PATH]" >&2
+            exit 1
+            ;;
+    esac
+done
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/.." && pwd)"
+apks_root="${NUVIO_DESKTOP_APKS_DIR:-$HOME/nuvio/apks}"
 
 # Precondition checks
 error() {
@@ -59,11 +71,19 @@ else
     next_version="${base_version}-beta.${next_beta}"
 fi
 
-# Find the latest Windows build
-build_dir=$(ls -td /home/techmuzz/nuvio/apks/nuvio-desktop-windows-* 2>/dev/null | head -1)
-if [[ -z "$build_dir" ]] || [[ ! -d "$build_dir" ]]; then
-    error "No Windows build found in /home/techmuzz/nuvio/apks/nuvio-desktop-windows-*"
+# Find the Windows distributable folder (tester-approved build)
+if [[ -n "$dist_dir_override" ]]; then
+    build_dir="$dist_dir_override"
+else
+    build_dir=$(ls -td "$apks_root"/nuvio-desktop-windows-*/ 2>/dev/null | head -1)
+    build_dir=${build_dir%/}
 fi
+if [[ -z "$build_dir" ]] || [[ ! -d "$build_dir" ]]; then
+    error "No Windows build found in $apks_root/nuvio-desktop-windows-* (or pass --dist-dir)"
+fi
+
+# Tester gate: publish only after acceptance (see scripts/release-gate-check.sh)
+bash "$script_dir/release-gate-check.sh" "$build_dir"
 
 # Check required files in the build
 required_files=("Nuvio.exe" "app" "runtime")
@@ -128,10 +148,15 @@ if ! command -v gh &> /dev/null; then
     error "GitHub CLI (gh) is not installed or not in PATH"
 fi
 
+notes_file="$script_dir/release-notes-preamble.md"
+if [[ ! -f "$notes_file" ]]; then
+    error "Release notes template missing: $notes_file"
+fi
+
 gh release create "$next_version" \
     --title "Windows Pre-release $next_version" \
     --prerelease \
-    --notes "SmartScreen warning may appear on first run; code signing is not enabled yet." \
+    --notes-file "$notes_file" \
     "$zip_path" \
     -R kheniparth/NuvioDesktop
 

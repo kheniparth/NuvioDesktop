@@ -1,6 +1,6 @@
 # NuvioDesktop progress
 
-Last updated: 2026-12-02 (TEC-540 Windows Supabase sign-in config merged). Single source of truth for picking Desktop fork work back up with any agent.
+Last updated: 2026-12-02 ([TEC-616](/TEC/issues/TEC-616) Windows pre-release tester gate + docs on branch `paperclip/TEC-616-release-gate`). Single source of truth for picking Desktop fork work back up with any agent.
 Update it at the end of every work session (see [AGENTS.md](AGENTS.md)). Cross-repo plan and TV
 progress: `~/nuvio/nuvio-tv/PROGRESS.md` and `~/nuvio/nuvio-tv/LIVE_TV_PORT_PLAN.md`.
 
@@ -17,6 +17,7 @@ Enhanced (copy files only) for Windows and macOS M1.
 | Desktop pieces already written | Enhanced `windows-desktop` | commit `7a790e185` | read via `git show` |
 
 ## Past work
+- 2026-12-02: [TEC-616](/TEC/issues/TEC-616) — tester gate (`scripts/release-gate-check.sh`, `.tester-pass` marker), release docs in `AGENTS.md`, `.factory/build.sh test`, `scripts/release-notes-preamble.md`; extends `scripts/release-local.sh` on `paperclip/TEC-616-release-gate`.
 - 2026-11-17: Forked from NuvioMedia/NuvioDesktop; remotes `origin` + `upstream` configured.
 - 2026-11-20: [TEC-10](/TEC/issues/TEC-10) — AGENTS.md, PROGRESS.md, `scripts/upstream-sync.sh`, first
   upstream merge on `sync/upstream-20261120`, Gradle checks recorded (see Current state).
