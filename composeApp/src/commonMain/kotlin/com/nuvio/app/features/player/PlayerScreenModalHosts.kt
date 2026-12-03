@@ -36,6 +36,9 @@ internal fun PlayerScreenModalHosts(
     showCenterMix: Boolean,
     centerMixLevelDb: Int,
     onCenterMixLevelChanged: (Int) -> Unit,
+    showNightMode: Boolean,
+    nightMode: NightMode,
+    onNightModeChanged: (NightMode) -> Unit,
     showSubtitleModal: Boolean,
     subtitleTracks: List<SubtitleTrack>,
     selectedSubtitleIndex: Int,
@@ -43,6 +46,7 @@ internal fun PlayerScreenModalHosts(
     selectedAddonSubtitleId: String?,
     isLoadingAddonSubtitles: Boolean,
     subtitleStyle: SubtitleStyleState,
+    supportsAssStyleCustomization: Boolean,
     subtitleDelayMs: Int,
     selectedAddonSubtitle: AddonSubtitle?,
     subtitleAutoSyncState: SubtitleAutoSyncUiState,
@@ -146,6 +150,9 @@ internal fun PlayerScreenModalHosts(
         showCenterMix = showCenterMix,
         centerMixLevelDb = centerMixLevelDb,
         onCenterMixLevelChanged = onCenterMixLevelChanged,
+        showNightMode = showNightMode,
+        nightMode = nightMode,
+        onNightModeChanged = onNightModeChanged,
     )
 
     SubtitleModal(
@@ -158,6 +165,7 @@ internal fun PlayerScreenModalHosts(
         preferredSubtitleLanguage = playerSettings.preferredSubtitleLanguage,
         secondaryPreferredSubtitleLanguage = playerSettings.secondaryPreferredSubtitleLanguage,
         subtitleStyle = subtitleStyle,
+        supportsAssStyleCustomization = supportsAssStyleCustomization,
         subtitleDelayMs = subtitleDelayMs,
         selectedAddonSubtitle = selectedAddonSubtitle,
         subtitleAutoSyncState = subtitleAutoSyncState,
