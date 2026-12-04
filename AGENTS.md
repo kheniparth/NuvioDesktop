@@ -72,6 +72,7 @@ Publish **pre-releases only** (no code signing). Run on beast in WSL from `~/nuv
 **Prerequisites:**
 
 - `gh` authenticated for `kheniparth/NuvioDesktop` (`GH_TOKEN` or `gh auth login`; never commit tokens).
+- `zip` command available on PATH (`apt install zip` on beast WSL if missing).
 - Distributable with `Nuvio.exe`, `app/`, and `runtime/` (from `:composeApp:createDistributable` packaging — see PROGRESS.md).
 - Optional: `NUVIO_DESKTOP_APKS_DIR` if apks live outside `~/nuvio/apks`.
 

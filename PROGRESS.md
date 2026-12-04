@@ -143,9 +143,14 @@ Enhanced (copy files only) for Windows and macOS M1.
   (~296 commits). Kept Live TV + Windows/Supabase; kept upstream Usenet. Conflicts in
   `MainTabsDestination`, `PlayerScreenRuntimeState`, Integrations/Settings, plus a LiveTv
   exhaustiveness fix in `MainAppContent`. AGENTS.md checks match known baselines; PR opened for Tester2.
+- 2026-12-04: [TEC-616](/TEC/issues/TEC-616) + [TEC-539](/TEC/issues/TEC-539) **COMPLETE**: First Windows pre-release published.
+  - TEC-616 (gate+docs): `scripts/release-gate-check.sh` / `.tester-pass` marker, AGENTS.md entry, release notes preamble, `.factory/build.sh test` gate self-test. Merged [PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37) to `Dev` as `a54921d12`.
+  - TEC-539 Subtask 4 (tester): built post-TEC-571 Windows distributable, ran `release-local.sh --dry-run`, verified gate enforcement, cut GitHub pre-release `1.0.0-beta.1` with zip asset (Nuvio.exe + app/ + runtime/ 312 entries). Pre-release live: https://github.com/kheniparth/NuvioDesktop/releases/tag/1.0.0-beta.1 (marked `isPrerelease: true`, notes include SmartScreen unsigned publisher warning).
+  - **Gotcha for beast:** `zip` package not installed; `apt install zip` needed before running `release-local.sh` (failure: `zip: command not found`).
 
-## Current state (2026-12-03)
-- **TEC-616 ready to test** on `paperclip/TEC-616-release-gate` ([PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37)): Windows pre-release tester gate (`.tester-pass`), `scripts/release-local.sh`, AGENTS.md docs, `.factory/build.sh test`. Rebased on post–TEC-571 `Dev`.
+## Current state (2026-12-04)
+- **TEC-539 ✓ COMPLETE — first Windows pre-release published**: [PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37) `1.0.0-beta.1` live on GitHub, zip asset downloadable (Nuvio.exe + app/ + runtime/). Gate enforced; SmartScreen unsigned warning in release notes; pre-release marked on GitHub.
+- **TEC-616 ✓ merged**: tester gate (`.tester-pass` marker), `scripts/release-gate-check.sh`, AGENTS.md `release-local.sh` entry, `scripts/release-notes-preamble.md`, `.factory/build.sh test` gate unit test.
 - **TEC-571 ✓ merged** ([PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36)): `upstream/Dev` sync on `Dev`; Live TV nav/settings and Windows/Supabase packaging kept; upstream Usenet settings kept. AGENTS.md checks at merge: `desktopTest` 2242 / 2 known baseline failures (`NativePlayerControllerTeardownTest`, `SettingsNavigationTest`); `compileKotlinDesktop` PASS; `compileAndroidMain` exactly 10 known `PointerButton`/`onPointerEvent` errors only.
 - `Dev` includes TEC-571 upstream sync ([PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36)); prior: [PR #34](https://github.com/kheniparth/NuvioDesktop/pull/34) Supabase sign-in, PR #32 D6 channel switching, PR #30 D7 Windows packaging, PR #28 D5 integration docs, PR #27 S3 On Demand, PR #26 S2 Sports, PR #25 S1 Guide.
 - **TEC-540 ✓ DONE and merged:** Supabase config added to Windows build (nuvio-desktop/local.properties); validation in GenerateRuntimeConfigsTask prevents silent blank-config failures at sign-in runtime.
@@ -233,15 +238,13 @@ Enhanced (copy files only) for Windows and macOS M1.
   [PR #36](https://github.com/kheniparth/NuvioDesktop/pull/36) are `MERGED`.
 
 ## Next steps
-1. Tester2 acceptance on [TEC-616](/TEC/issues/TEC-616) ([PR #37](https://github.com/kheniparth/NuvioDesktop/pull/37)): `bash .factory/build.sh test`, gate without `.tester-pass`, `release-local.sh --dry-run` pre-release; merge to `Dev` on pass.
-2. [TEC-539](/TEC/issues/TEC-539) subtask 4: first Windows GitHub pre-release after TEC-616 merges (tester `.tester-pass` in apks dist folder).
-3. Parth Windows visual/playback check (still open):
+1. Parth Windows testing (still open): Run `1.0.0-beta.1` from `~/nuvio/apks/nuvio-desktop-windows-20261204/` or download from [GitHub releases](https://github.com/kheniparth/NuvioDesktop/releases/tag/1.0.0-beta.1).
    - Sports tab (TEC-481): scores load and a matching channel chip plays.
-   - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback (no Xtream provider in WSL).
-   - Fresh-profile bootstrap (`scripts/desktop-livetv.sh --windows`) and install of the D7 `Nuvio.exe` from `~/nuvio/apks/nuvio-desktop-windows-20261129/`.
-   - Windows Supabase sign-in test with D7 package (TEC-540 config is in place).
-4. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
-5. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
+   - On Demand tab (TEC-482): VOD catalog loads, movie/episode selection starts playback.
+   - Fresh-profile bootstrap with `scripts/desktop-livetv.sh --windows` before running `Nuvio.exe`.
+   - Windows Supabase sign-in test (TEC-540 config is in place).
+2. macOS arm64 build in CI (D8); macOS builds run on a Mac or a macOS CI runner.
+3. Future upstream syncs: `bash scripts/upstream-sync.sh` from a clean `Dev`, then open the sync PR.
 
 ## How to build and test (Desktop)
 - Checks (one Gradle build at a time on beast); see AGENTS.md for the native-exclusion array.
