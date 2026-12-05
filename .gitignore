@@ -44,6 +44,8 @@ scripts/*
 !scripts/release-gate-check.sh
 !scripts/release-gate-selftest.sh
 !scripts/release-notes-preamble.md
+!scripts/windows/
+!scripts/windows/run-nuvio.bat
 iosApp/Configuration/DeviceSigning.local.json
 
 # Local MPVKit iOS build environment (sparse APFS image, see MPVKit docs)

@@ -1,6 +1,10 @@
-## Windows pre-release notice
+## Getting Started
 
-SmartScreen warning may appear on first run; code signing is not enabled yet.
+1. **Extract the ZIP file completely** to a folder on your computer
+2. **Double-click `run-nuvio.bat`** to start the application, or directly run `Nuvio.exe` from the extracted folder
+3. **SmartScreen warning**: Windows may warn about the app on first run since code signing is not enabled yet. Click "More info" → "Run anyway" to proceed
+
+**Important**: Do not try to run `Nuvio.exe` directly from within the ZIP file. The app needs the extracted `app/` and `runtime/` folders to load properly.
 
 ## Pre-release lifecycle
 

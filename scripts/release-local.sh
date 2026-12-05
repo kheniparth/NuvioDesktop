@@ -122,6 +122,9 @@ fi
 echo "Creating zip file..."
 (cd "$build_dir" && zip -r "$zip_path" Nuvio.exe app runtime >/dev/null)
 
+# Add the Windows launcher script
+zip -j "$zip_path" "$script_dir/windows/run-nuvio.bat" >/dev/null 2>&1 || true
+
 if [[ ! -f "$zip_path" ]]; then
     error "Failed to create zip file at $zip_path"
 fi
