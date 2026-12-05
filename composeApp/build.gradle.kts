@@ -70,6 +70,12 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
     @get:Input
     abstract val tmdbApiKey: Property<String>
 
+    @get:Input
+    abstract val githubOwner: Property<String>
+
+    @get:Input
+    abstract val githubRepo: Property<String>
+
     @TaskAction
     fun generate() {
         val supabaseUrlValue = supabaseUrl.get()
@@ -247,10 +253,24 @@ abstract class GenerateRuntimeConfigsTask : DefaultTask() {
                 |package com.nuvio.app.features.settings
                 |
                 |object CommunityConfig {
-                |    const val CONTRIBUTIONS_URL = "${props.getProperty("CONTRIBUTIONS_URL", "")}" 
+                |    const val CONTRIBUTIONS_URL = "${props.getProperty("CONTRIBUTIONS_URL", "")}"
                 |    const val SUPPORTERS_WALL_URL = "${props.getProperty("SUPPORTERS_WALL_URL", "https://nuvio.tv/api/supporters/wall")}"
-                |    const val DONATIONS_BASE_URL = "${props.getProperty("DONATIONS_BASE_URL", "")}" 
-                |    const val DONATIONS_DONATE_URL = "${props.getProperty("DONATIONS_DONATE_URL", "")}" 
+                |    const val DONATIONS_BASE_URL = "${props.getProperty("DONATIONS_BASE_URL", "")}"
+                |    const val DONATIONS_DONATE_URL = "${props.getProperty("DONATIONS_DONATE_URL", "")}"
+                |}
+                """.trimMargin()
+            )
+        }
+
+        outDir.resolve("com/nuvio/app/features/updater").apply {
+            mkdirs()
+            resolve("GithubUpdaterConfig.kt").writeText(
+                """
+                |package com.nuvio.app.features.updater
+                |
+                |object GithubUpdaterConfig {
+                |    const val GITHUB_OWNER = "${githubOwner.get()}"
+                |    const val GITHUB_REPO = "${githubRepo.get()}"
                 |}
                 """.trimMargin()
             )
@@ -581,6 +601,8 @@ val generateRuntimeConfigs = tasks.register<GenerateRuntimeConfigsTask>("generat
     sentryDsn.set(runtimeConfigValue("SENTRY_DSN"))
     sentryDesktopDsn.set(runtimeConfigValue("SENTRY_DESKTOP_DSN"))
     tmdbApiKey.set(runtimeConfigValue("TMDB_API_KEY"))
+    githubOwner.set(runtimeConfigValue("GITHUB_OWNER", "kheniparth"))
+    githubRepo.set(runtimeConfigValue("GITHUB_REPO", "NuvioDesktop"))
     sentryEnvironment.set(
         when {
             requestedGradleTasks.any { "benchmark" in it } -> "benchmark"
